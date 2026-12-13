@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, Camera, ChevronLeft, ChevronRight, Heart, ImagePlus, Images, Loader2, PenLine, Trash2 } from 'lucide-react'
+import { BookOpen, Camera, ChevronLeft, ChevronRight, Heart, ImageOff, ImagePlus, Images, Loader2, PenLine, Trash2 } from 'lucide-react'
 import { Card, PageTitle } from '../../components/Card'
 import { MoodPicker } from '../../components/MoodPicker'
 import { Button, inputCls, Modal, Segmented, useConfirm, useToast } from '../../components/ui'
@@ -169,6 +169,17 @@ function DayEditor({ day, setDay, onOpenDay }: { day: DateKey; setDay: (d: DateK
   )
 }
 
+/** La foto existe en el diario pero no está en este dispositivo ni se pudo traer de la nube. */
+function PhotoMissing() {
+  return (
+    <div className="flex aspect-[4/3] flex-col items-center justify-center gap-1.5 px-6 text-center text-muted">
+      <ImageOff size={26} />
+      <p className="text-[13px] font-semibold">Foto no disponible en este dispositivo</p>
+      <p className="text-[11px]">Se ve en el dispositivo donde la hiciste. Con cuenta, se sincroniza sola.</p>
+    </div>
+  )
+}
+
 /** Foto del día: añadir, ver, cambiar o quitar. */
 function PhotoSlot({ day, photo }: { day: DateKey; photo?: string }) {
   const { actions } = useApp()
@@ -216,7 +227,7 @@ function PhotoSlot({ day, photo }: { day: DateKey; photo?: string }) {
       />
       {photo ? (
         <div className="relative overflow-hidden rounded-[22px] bg-cream">
-          {url ? <img src={url} alt="Foto del día" className="aspect-[4/3] w-full object-cover" /> : <div className="grid aspect-[4/3] place-items-center"><Loader2 className="animate-spin text-muted" /></div>}
+          {url ? <img src={url} alt="Foto del día" className="aspect-[4/3] w-full object-cover" /> : url === null ? <PhotoMissing /> : <div className="grid aspect-[4/3] place-items-center"><Loader2 className="animate-spin text-muted" /></div>}
           <div className="absolute bottom-3 right-3 flex gap-2">
             <button onClick={() => input.current?.click()} className="flex items-center gap-1.5 rounded-full bg-black/55 px-3 py-1.5 text-[12px] font-semibold text-white backdrop-blur">
               <Camera size={14} /> Cambiar
@@ -426,7 +437,7 @@ function PhotoTile({ day, photo, onOpen }: { day: DateKey; photo: string; onOpen
   const date = fromKey(day)
   return (
     <button onClick={onOpen} className="relative aspect-square overflow-hidden rounded-2xl bg-cream">
-      {url && <img src={url} alt="" loading="lazy" className="h-full w-full object-cover transition hover:scale-105" />}
+      {url ? <img src={url} alt="" loading="lazy" className="h-full w-full object-cover transition hover:scale-105" /> : url === null && <ImageOff className="absolute inset-0 m-auto text-muted" size={22} />}
       <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/50 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur">
         {date.getDate()} {new Intl.DateTimeFormat('es-ES', { month: 'short' }).format(date).replace('.', '')}
       </span>
@@ -444,7 +455,7 @@ function DayDetailSheet({ day, onClose, onEdit }: { day: DateKey | null; onClose
     <Modal open={!!day} onClose={onClose} title={day ? formatDay(day, today) : ''} wide>
       {s && (
         <div className="space-y-4">
-          {s.photo && <div className="overflow-hidden rounded-[22px] bg-cream">{url ? <img src={url} alt="Foto del día" className="w-full object-cover" /> : <div className="grid aspect-[4/3] place-items-center"><Loader2 className="animate-spin text-muted" /></div>}</div>}
+          {s.photo && <div className="overflow-hidden rounded-[22px] bg-cream">{url ? <img src={url} alt="Foto del día" className="w-full object-cover" /> : url === null ? <PhotoMissing /> : <div className="grid aspect-[4/3] place-items-center"><Loader2 className="animate-spin text-muted" /></div>}</div>}
           {s.mood && (
             <p className="text-[14px] text-ink">
               <span className="mr-1.5 text-2xl align-middle">{MOODS[s.mood - 1].emoji}</span> Te sentiste <b>{MOODS[s.mood - 1].label.toLowerCase()}</b>

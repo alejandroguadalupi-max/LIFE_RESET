@@ -11,7 +11,7 @@ export const HABIT_HISTORY_DAYS = 3660
 export const THEMES: Theme[] = ['system', 'light', 'dark']
 export const ACCENTS: Accent[] = ['lavanda', 'oceano', 'rosa', 'esmeralda', 'ambar', 'grafito']
 
-export const DEFAULT_SETTINGS: Settings = { why: '', theme: 'system', accent: 'lavanda', sleepGoal: 8, userName: '', waterGoal: 8, focusMinutes: 25, monthlyBudget: 0 }
+export const DEFAULT_SETTINGS: Settings = { why: '', theme: 'system', accent: 'lavanda', sleepGoal: 8, userName: '', waterGoal: 8, focusMinutes: 25, monthlyBudget: 0, socialGoal: 60 }
 
 const EXAMPLE_HABITS: [string, string][] = [
   ['💧', 'Beber agua'],
@@ -48,6 +48,9 @@ export function createInitialData(today: DateKey): AppData {
     goalLog: {},
     noSpend: [],
     wishes: [],
+    social: {},
+    urges: {},
+    stories: {},
   }
 }
 
@@ -103,6 +106,9 @@ export type Action =
   | { type: 'MARK_BADGES'; ids: string[] }
   | { type: 'SET_PHOTO'; day: DateKey; photo: string | null; today: DateKey }
   | { type: 'TOGGLE_NO_SPEND'; day: DateKey; today: DateKey }
+  | { type: 'SET_SOCIAL'; day: DateKey; minutes: number | null; today: DateKey }
+  | { type: 'ADD_URGE'; today: DateKey }
+  | { type: 'READ_STORY'; id: string; today: DateKey }
   | { type: 'ADD_WISH'; name: string; emoji: string; price: number; waitDays: number; today: DateKey }
   | { type: 'DECIDE_WISH'; id: string; status: Wish['status']; today: DateKey }
   | { type: 'DELETE_WISH'; id: string }
@@ -235,6 +241,25 @@ export function reducer(state: AppData, action: Action): AppData {
         activity: bump(state.activity, action.day, has ? -1 : 1),
       }
     }
+    case 'SET_SOCIAL': {
+      if (action.day > action.today) return state
+      const social = { ...state.social }
+      const had = social[action.day] !== undefined
+      if (action.minutes === null) delete social[action.day]
+      else social[action.day] = clamp(Math.round(action.minutes), 0, 24 * 60)
+      const has = social[action.day] !== undefined
+      return { ...state, social, activity: bump(state.activity, action.day, (has ? 1 : 0) - (had ? 1 : 0)) }
+    }
+    case 'ADD_URGE':
+      return {
+        ...state,
+        urges: { ...state.urges, [action.today]: (state.urges[action.today] ?? 0) + 1 },
+        activity: bump(state.activity, action.today, 1),
+      }
+    case 'READ_STORY': {
+      if (state.stories[action.today]) return state
+      return { ...state, stories: { ...state.stories, [action.today]: action.id }, activity: bump(state.activity, action.today, 1) }
+    }
     case 'ADD_WISH': {
       const name = clean(action.name, 60)
       if (!name) return state
@@ -268,6 +293,7 @@ export function reducer(state: AppData, action: Action): AppData {
       if (p.why !== undefined) s.why = p.why.trim().slice(0, 140)
       if (p.waterGoal !== undefined) s.waterGoal = clamp(p.waterGoal, 1, 20)
       if (p.focusMinutes !== undefined) s.focusMinutes = clamp(p.focusMinutes, 5, 120)
+      if (p.socialGoal !== undefined) s.socialGoal = clamp(p.socialGoal, 0, 600)
       if (p.monthlyBudget !== undefined) s.monthlyBudget = Math.max(0, Math.round(p.monthlyBudget))
       if (p.theme !== undefined && THEMES.includes(p.theme)) s.theme = p.theme
       if (p.accent !== undefined && ACCENTS.includes(p.accent)) s.accent = p.accent
@@ -559,6 +585,7 @@ export function normalize(raw: unknown): AppData | null {
       waterGoal: num(settings.waterGoal, DEFAULT_SETTINGS.waterGoal),
       focusMinutes: num(settings.focusMinutes, DEFAULT_SETTINGS.focusMinutes),
       monthlyBudget: num(settings.monthlyBudget, 0),
+      socialGoal: num(settings.socialGoal, DEFAULT_SETTINGS.socialGoal),
     },
     habits: arr(d.habits)
       .filter((h) => okId(h) && typeof h.name === 'string')
@@ -636,5 +663,8 @@ export function normalize(raw: unknown): AppData | null {
         status: w.status === 'bought' || w.status === 'skipped' ? w.status : 'waiting',
         decidedOn: optStr(w.decidedOn),
       })),
+    social: obj(d.social),
+    urges: obj(d.urges),
+    stories: Object.fromEntries(Object.entries(obj(d.stories)).filter(([, v]) => typeof v === 'string')) as Record<DateKey, string>,
   }
 }

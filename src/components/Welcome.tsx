@@ -3,7 +3,7 @@ import { ArrowRight, CloudUpload } from 'lucide-react'
 import { useApp } from '../state/AppContext'
 import { useCloud } from '../state/CloudContext'
 import type { AuthMode } from './AuthSheet'
-import { LogoMark } from './Logo'
+import { Logo } from './Logo'
 import { Button, inputCls, Modal } from './ui'
 
 const STEPS = [
@@ -26,7 +26,7 @@ export function Welcome({ onAuth }: { onAuth: (m: AuthMode) => void }) {
         }}
       >
         <div className="flex justify-center">
-          <LogoMark size={60} />
+          <Logo height={64} />
         </div>
         <h2 className="mt-4 text-center text-[26px] font-extrabold leading-tight tracking-tight text-ink">
           Tu vida, organizada

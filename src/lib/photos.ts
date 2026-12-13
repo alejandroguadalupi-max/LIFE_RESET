@@ -77,18 +77,27 @@ export async function compressImage(file: File, max = 1600, quality = 0.82): Pro
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('No se pudo procesar la foto'))), 'image/jpeg', quality))
 }
 
-/** Guarda una foto nueva (local al instante; a la nube si hay sesión). */
+/**
+ * Guarda una foto nueva: se ve al instante y queda en el dispositivo;
+ * la subida a la nube va en segundo plano (si falla, se reintenta en syncPendingPhotos).
+ */
 export async function savePhoto(id: string, blob: Blob) {
-  await putRec({ id, blob, uploaded: false })
   urls.set(id, URL.createObjectURL(blob))
   listeners.forEach((l) => l())
-  if (remote) {
-    try {
-      await remote.upload(id, blob)
-      await putRec({ id, blob, uploaded: true })
-    } catch {
-      /* se reintenta en syncPendingPhotos */
-    }
+  // Si IndexedDB no está disponible (p. ej. navegación privada), la foto sigue viéndose en esta sesión y se sube a la nube.
+  const stored = await putRec({ id, blob, uploaded: false }).then(
+    () => true,
+    () => false,
+  )
+  if (remote) void uploadNow(id, blob, stored)
+}
+
+async function uploadNow(id: string, blob: Blob, stored: boolean) {
+  try {
+    await remote!.upload(id, blob)
+    if (stored) await putRec({ id, blob, uploaded: true })
+  } catch {
+    /* sin conexión o nube no disponible: se reintenta al sincronizar */
   }
 }
 
@@ -137,9 +146,12 @@ export async function clearLocalPhotos() {
   await tx('readwrite', (s) => s.clear()).catch(() => undefined)
 }
 
-/** Hook: URL de una foto (o null mientras carga / si no existe). */
-export function usePhoto(id: string | undefined) {
-  const [url, setUrl] = useState<string | null>(() => (id ? (urls.get(id) ?? null) : null))
+/**
+ * Hook: URL de una foto.
+ * undefined = cargando · null = no disponible en este dispositivo (ni en la nube).
+ */
+export function usePhoto(id: string | undefined): string | null | undefined {
+  const [url, setUrl] = useState<string | null | undefined>(() => (id ? urls.get(id) : null))
   const [version, setVersion] = useState(0)
   useEffect(() => {
     const l = () => setVersion((v) => v + 1)
@@ -152,7 +164,11 @@ export function usePhoto(id: string | undefined) {
       setUrl(null)
       return
     }
-    photoUrl(id).then((u) => alive && setUrl(u))
+    setUrl(urls.get(id))
+    photoUrl(id).then(
+      (u) => alive && setUrl(u),
+      () => alive && setUrl(null),
+    )
     return () => {
       alive = false
     }

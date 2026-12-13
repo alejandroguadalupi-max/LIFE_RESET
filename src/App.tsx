@@ -13,6 +13,7 @@ import { dayScore } from './lib/stats'
 import { useApp } from './state/AppContext'
 import { useCloud } from './state/CloudContext'
 import { DiaryView } from './views/diary/DiaryView'
+import { DopamineView } from './views/dopamine/DopamineView'
 import { MetasView } from './views/goals/MetasView'
 import { HabitsView } from './views/habits/HabitsView'
 import { TodayView } from './views/today/TodayView'
@@ -52,6 +53,7 @@ export default function App() {
         <div key={tab} className="pt-3">
           {tab === 'hoy' && <TodayView go={go} onAuth={setAuth} />}
           {tab === 'habitos' && <HabitsView />}
+          {tab === 'dopamina' && <DopamineView />}
           {tab === 'diario' && <DiaryView />}
           {tab === 'metas' && <MetasView />}
           {tab === 'tu' && <YouView />}

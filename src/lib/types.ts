@@ -123,6 +123,8 @@ export interface Settings {
   focusMinutes: number
   /** Presupuesto mensual de gastos en céntimos (0 = sin presupuesto). */
   monthlyBudget: number
+  /** Minutos máximos al día en redes sociales que la persona se propone. */
+  socialGoal: number
 }
 
 /**
@@ -168,4 +170,10 @@ export interface AppData {
   /** Días marcados como "hoy no he gastado nada". */
   noSpend: DateKey[]
   wishes: Wish[]
+  /** Minutos en redes sociales cada día (lo apunta la persona). */
+  social: Record<DateKey, number>
+  /** Veces que venciste las ganas de abrir redes, por día. */
+  urges: Record<DateKey, number>
+  /** Historia de superación leída cada día (id de la historia). */
+  stories: Record<DateKey, string>
 }

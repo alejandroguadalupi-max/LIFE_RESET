@@ -85,6 +85,10 @@ export const BADGES: Badge[] = [
   { id: 'hucha', emoji: '🐷', title: 'Hucha llena', text: 'Completa una hucha de ahorro', progress: (d) => [Math.min(1, d.savings.filter((s) => s.saved >= s.target).length), 1] },
   { id: 'sin-gastos-7', emoji: '🧘‍♀️', title: 'Cartera zen', text: '7 días sin gastar', progress: (d) => [d.noSpend.length, 7] },
   { id: 'deseo-resistido', emoji: '🛡️', title: 'Voluntad de hierro', text: 'Descarta un capricho tras esperar', progress: (d) => [Math.min(1, d.wishes.filter((w) => w.status === 'skipped').length), 1] },
+  { id: 'impulso-1', emoji: '🧠', title: 'Tú mandas', text: 'Vence tus ganas de abrir redes', progress: (d) => [Math.min(1, sum(d.urges)), 1] },
+  { id: 'impulsos-25', emoji: '🦾', title: 'Cerebro blindado', text: 'Vence 25 impulsos de scroll', progress: (d) => [sum(d.urges), 25] },
+  { id: 'historias-7', emoji: '📖', title: 'Inspiración diaria', text: 'Lee 7 historias de superación', progress: (d) => [Object.keys(d.stories).length, 7] },
+  { id: 'redes-meta-7', emoji: '📵', title: 'Menos scroll, más vida', text: '7 días dentro de tu límite de redes', progress: (d) => [count(d.social, (v) => v <= d.settings.socialGoal), 7] },
 ]
 
 const diaryDays = (d: AppData) => Object.values(d.journal).filter((j) => j.note.trim()).length

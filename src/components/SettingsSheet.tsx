@@ -7,7 +7,7 @@ import { useApp } from '../state/AppContext'
 import { useCloud } from '../state/CloudContext'
 import { AccountSection } from './AccountSection'
 import type { AuthMode } from './AuthSheet'
-import { LogoMark } from './Logo'
+import { Logo } from './Logo'
 import { inputCls, Label, Modal, Segmented, useConfirm, useToast } from './ui'
 
 const ACCENT_SWATCH: { id: Accent; label: string; color: string }[] = [
@@ -125,19 +125,6 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
         ))}
       </div>
 
-      <div className="mt-5">
-      <Label>Mi porqué</Label>
-      <textarea
-        defaultValue={s.why}
-        key={open ? 'why-open' : 'why-closed'}
-        onBlur={(e) => actions.updateSettings({ why: e.target.value })}
-        maxLength={140}
-        rows={2}
-        placeholder="¿Para qué haces todo esto? Ej.: Ser la mejor versión de mí para mi familia."
-        className={`${inputCls} resize-none`}
-      />
-      <p className="mt-1 text-[11px] text-muted">Aparecerá cada día en tu pantalla de inicio para recordártelo.</p>
-      </div>
 
       <div className="mt-5">
       <Label>Tu nombre</Label>
@@ -202,9 +189,10 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
         <b className="text-ink">📲 Tenla siempre a mano:</b> en iPhone, toca Compartir → “Añadir a pantalla de inicio”. En Android, menú ⋮ → “Añadir a pantalla de inicio”.
       </div>
 
-      <p className="mt-5 flex items-center justify-center gap-2 text-[12px] font-semibold text-muted">
-        <LogoMark size={18} /> Your life, one reset at a time.
-      </p>
+      <div className="mt-6 flex flex-col items-center gap-2">
+        <Logo height={34} />
+        <p className="text-[12px] font-semibold text-muted">Your life, one reset at a time.</p>
+      </div>
     </Modal>
   )
 }

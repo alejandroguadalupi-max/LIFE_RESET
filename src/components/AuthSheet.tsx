@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Eye, EyeOff, Loader2, MailCheck } from 'lucide-react'
 import { useCloud } from '../state/CloudContext'
-import { LogoMark } from './Logo'
+import { Logo } from './Logo'
 import { Button, inputCls, Modal, useToast } from './ui'
 
 export type AuthMode = 'signup' | 'signin' | 'reset'
@@ -98,12 +98,12 @@ export function AuthSheet({ open, initialMode = 'signup', onClose }: { open: boo
     <Modal open={open} onClose={onClose}>
       <form onSubmit={submit} className="-mt-2" noValidate>
         <div className="flex justify-center">
-          <LogoMark size={44} />
+          <Logo height={52} />
         </div>
         <h2 className="mt-3 text-center text-[22px] font-extrabold tracking-tight text-ink">{TITLES[mode]}</h2>
         <p className="mx-auto mt-1 max-w-[18rem] text-center text-[13px] leading-relaxed text-muted">
           {mode === 'signup' && 'Guarda tu progreso en la nube y úsalo en el móvil y en el ordenador.'}
-          {mode === 'signin' && 'Recupera tus hábitos, metas y finanzas en cualquier dispositivo.'}
+          {mode === 'signin' && 'Recupera tus hábitos, tu diario y tus metas en cualquier dispositivo.'}
           {mode === 'reset' && 'Te enviaremos un enlace para crear una contraseña nueva.'}
         </p>
 

@@ -98,6 +98,9 @@ export function useLifeReset(adapter: StorageAdapter = localStorageAdapter) {
       addWish: (name: string, emoji: string, price: number, waitDays: number) => dispatch({ type: 'ADD_WISH', name, emoji, price, waitDays, today: t() }),
       decideWish: (id: string, status: Wish['status']) => dispatch({ type: 'DECIDE_WISH', id, status, today: t() }),
       deleteWish: (id: string) => dispatch({ type: 'DELETE_WISH', id }),
+      setSocial: (minutes: number | null, day?: DateKey) => dispatch({ type: 'SET_SOCIAL', day: day ?? t(), minutes, today: t() }),
+      addUrge: () => dispatch({ type: 'ADD_URGE', today: t() }),
+      readStory: (id: string) => dispatch({ type: 'READ_STORY', id, today: t() }),
 
       replace: (d: AppData) => dispatch({ type: 'REPLACE', data: d, today: t() }),
       resetAll: () => {

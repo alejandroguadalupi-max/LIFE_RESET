@@ -4,6 +4,7 @@ import { createInitialData, normalize, reducer, rollover } from './logic'
 import { lastWeekReview, nextOccurrence, upcomingEvents } from './review'
 import { dayScore } from './stats'
 import { daySummary, daysWithContent, memories } from './daylog'
+import { STORIES, storyOfTheDay } from './stories'
 
 const T = '2026-12-14' // lunes
 
@@ -168,5 +169,40 @@ describe('dinero', () => {
     const back = normalize(JSON.parse(JSON.stringify(d)))!
     expect(back.wishes[0].price).toBe(8000)
     expect(back.noSpend).toEqual([T])
+  })
+})
+
+describe('dopamina', () => {
+  it('historias: ids únicos, una por día y cambia al día siguiente', () => {
+    expect(new Set(STORIES.map((x) => x.id)).size).toBe(STORIES.length)
+    expect(storyOfTheDay(T).id).toBe(storyOfTheDay(T).id)
+    expect(storyOfTheDay('2026-12-15').id).not.toBe(storyOfTheDay(T).id)
+    for (const x of STORIES) expect(x.story.length && x.lesson && x.challenge && x.source).toBeTruthy()
+  })
+
+  it('leer la historia cuenta una vez al día', () => {
+    let d = createInitialData(T)
+    d = reducer(d, { type: 'READ_STORY', id: 'rowling', today: T })
+    d = reducer(d, { type: 'READ_STORY', id: 'jordan', today: T })
+    expect(d.stories[T]).toBe('rowling')
+    expect(d.activity[T]).toBe(1)
+  })
+
+  it('impulsos vencidos y tiempo en redes', () => {
+    let d = createInitialData(T)
+    d = reducer(d, { type: 'ADD_URGE', today: T })
+    d = reducer(d, { type: 'ADD_URGE', today: T })
+    expect(d.urges[T]).toBe(2)
+    d = reducer(d, { type: 'SET_SOCIAL', day: T, minutes: 45, today: T })
+    d = reducer(d, { type: 'SET_SOCIAL', day: T, minutes: 30, today: T })
+    expect(d.social[T]).toBe(30)
+    expect(d.activity[T]).toBe(3) // 2 impulsos + 1 registro (cambiarlo no suma otra vez)
+    d = reducer(d, { type: 'SET_SOCIAL', day: '2026-12-20', minutes: 10, today: T })
+    expect(d.social['2026-12-20']).toBeUndefined() // no se apuntan días futuros
+    const back = normalize(JSON.parse(JSON.stringify(d)))!
+    expect(back.social[T]).toBe(30)
+    expect(back.urges[T]).toBe(2)
+    expect(back.settings.socialGoal).toBe(60)
+    expect(badgeStates(back, T).find((b) => b.id === 'impulso-1')?.unlocked).toBe(true)
   })
 })

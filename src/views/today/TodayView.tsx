@@ -1,28 +1,24 @@
-import { useState } from 'react'
-import { CloudUpload, Flame, Headphones, Leaf, Minus, Moon, PenLine, Plus, Sparkles, Wind } from 'lucide-react'
-import { Card, Pill } from '../../components/Card'
+import { useEffect, useRef, useState } from 'react'
+import { CalendarHeart, CloudUpload, Flame, Headphones, Minus, Moon, Plus, Sparkles, Wind } from 'lucide-react'
+import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { CheckCircle } from '../../components/ItemRow'
-import { MoodPicker } from '../../components/MoodPicker'
 import { ProgressBar } from '../../components/ProgressBar'
 import { Ring } from '../../components/Ring'
 import { Button, useToast } from '../../components/ui'
-import { MOODS } from '../../lib/areas'
-import { formatLongDate, formatShort, greeting } from '../../lib/date'
-import { usePhoto } from '../../lib/photos'
-import { quoteOfTheDay } from '../../lib/quotes'
-import { upcomingEvents } from '../../lib/review'
+import { formatLongDate, fromKey, greeting } from '../../lib/date'
+import { upcomingEvents, yearsOn } from '../../lib/review'
 import { computeStreak, dayScore, dueHabits, habitStreak, isDone } from '../../lib/stats'
 import type { Habit } from '../../lib/types'
 import type { TabId } from '../../components/layout/tabs'
 import type { AuthMode } from '../../components/AuthSheet'
 import { useCloud } from '../../state/CloudContext'
 import { useApp } from '../../state/AppContext'
-import { WeeklyGoalsCard } from '../goals/WeeklyGoalsCard'
+import { StoryTeaser } from '../dopamine/DopamineView'
 import { HabitSheet } from '../habits/HabitSheet'
 import { useHabitToggle } from '../habits/useHabitToggle'
 import { FocusOverlay } from './Focus'
-import { TasksCard } from './TasksCard'
+import { TasksPanel } from './TasksPanel'
 import { BreathOverlay } from './Wellbeing'
 
 export function TodayView({ go, onAuth }: { go: (tab: TabId) => void; onAuth: (m: AuthMode) => void }) {
@@ -30,16 +26,14 @@ export function TodayView({ go, onAuth }: { go: (tab: TabId) => void; onAuth: (m
     <>
       <Greeting />
       <CloudNudge onAuth={onAuth} />
-      <UpcomingStrip onOpen={() => go('metas')} />
-      <div className="mt-5 grid gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
           <DayScoreCard />
-          <HabitsTodayCard onManage={() => go('habitos')} />
-          <TasksCard />
+          <HabitsTasksCard onManage={() => go('habitos')} />
         </div>
         <div className="space-y-4">
-          <DiaryTodayCard onWrite={() => go('diario')} />
-          <WeeklyGoalsCard compact onMore={() => go('metas')} />
+          <StoryTeaser onOpen={() => go('dopamina')} />
+          <UpcomingCard onOpen={() => go('metas')} />
           <WellbeingCard />
         </div>
       </div>
@@ -47,12 +41,11 @@ export function TodayView({ go, onAuth }: { go: (tab: TabId) => void; onAuth: (m
   )
 }
 
-/* ---------- Cabecera: saludo, inspiración y tu porqué ---------- */
+/* ---------- Cabecera ---------- */
 
 function Greeting() {
   const { data, now } = useApp()
   const name = data.settings.userName
-  const why = data.settings.why
   return (
     <header className="animate-fade-up">
       <p className="text-[13px] font-medium text-muted">{formatLongDate(now)}</p>
@@ -65,13 +58,6 @@ function Greeting() {
         )}
         <span className="ml-2 inline-block origin-bottom animate-wave">✨</span>
       </h1>
-      <p className="mt-2 text-[15px] font-medium italic text-lavender-dark/90">“{quoteOfTheDay(now)}”</p>
-      {why && (
-        <p className="mt-3 inline-flex max-w-full items-start gap-2 rounded-2xl bg-surface/70 px-3.5 py-2 text-[13px] text-ink ring-1 ring-black/[0.04]">
-          <span className="shrink-0 font-bold text-lavender-dark">Mi porqué:</span>
-          <span className="min-w-0">{why}</span>
-        </p>
-      )}
     </header>
   )
 }
@@ -97,23 +83,53 @@ function CloudNudge({ onAuth }: { onAuth: (m: AuthMode) => void }) {
   )
 }
 
-/** Fechas importantes de los próximos 7 días, en una franja discreta. */
-function UpcomingStrip({ onOpen }: { onOpen: () => void }) {
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
+
+/** Fechas importantes de los próximos 7 días, con hoja de calendario. */
+function UpcomingCard({ onOpen }: { onOpen: () => void }) {
   const { data, today } = useApp()
   const soon = upcomingEvents(data, today).filter((x) => x.daysLeft <= 7)
   if (!soon.length) return null
   return (
-    <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
-      {soon.map(({ event, next, daysLeft }) => (
-        <button key={event.id} onClick={onOpen} className="flex shrink-0 animate-fade-up items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-4 ring-1 ring-lavender/25 transition hover:ring-lavender/60">
-          <span className="grid h-8 w-8 place-items-center rounded-full bg-lilac text-lg">{event.emoji}</span>
-          <span className="text-left leading-tight">
-            <span className="block text-[13px] font-bold text-ink">{event.title}</span>
-            <span className="block text-[11px] font-semibold text-lavender-dark">{daysLeft === 0 ? '¡Es hoy!' : `en ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'} · ${formatShort(next)}`}</span>
-          </span>
-        </button>
-      ))}
-    </div>
+    <Card eyebrow="COMING UP" title="Se acerca" icon={<CalendarHeart size={19} />}>
+      <ul className="-mx-2 space-y-1">
+        {soon.map(({ event, next, daysLeft }) => {
+          const d = fromKey(next)
+          const years = event.yearly ? yearsOn(event, next) : 0
+          return (
+            <li key={event.id}>
+              <button onClick={onOpen} className="flex w-full items-center gap-3.5 rounded-2xl px-2 py-2 text-left transition hover:bg-cream">
+                <span className="w-12 shrink-0 overflow-hidden rounded-xl bg-surface text-center shadow-[0_2px_8px_-3px_rgba(0,0,0,0.18)] ring-1 ring-black/[0.06]">
+                  <span className="block bg-gradient-to-r from-lavender to-accent-deep py-0.5 text-[10px] font-bold uppercase tracking-wider text-white">
+                    {d.toLocaleDateString('es-ES', { month: 'short' }).replace('.', '')}
+                  </span>
+                  <span className="block py-1 text-[20px] font-extrabold leading-none text-ink tabular-nums">{d.getDate()}</span>
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-[15px] font-bold text-ink">
+                    {event.emoji} {event.title}
+                  </span>
+                  <span className="block text-[12px] text-muted">
+                    {cap(d.toLocaleDateString('es-ES', { weekday: 'long' }))}
+                    {years > 0 && ` · cumple ${years}`}
+                  </span>
+                </span>
+                <span className={`shrink-0 text-right ${daysLeft <= 1 ? 'text-accent-deep' : 'text-ink'}`}>
+                  {daysLeft === 0 ? (
+                    <span className="text-[13px] font-extrabold">¡Hoy!</span>
+                  ) : (
+                    <>
+                      <span className="block text-[20px] font-extrabold leading-none tabular-nums">{daysLeft}</span>
+                      <span className="block text-[11px] font-semibold text-muted">{daysLeft === 1 ? 'día' : 'días'}</span>
+                    </>
+                  )}
+                </span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </Card>
   )
 }
 
@@ -162,18 +178,92 @@ function DayScoreCard() {
   )
 }
 
-/* ---------- Hábitos ---------- */
+/* ---------- Hábitos y tareas: una tarjeta, se desliza de una a otra ---------- */
 
-function HabitsTodayCard({ onManage }: { onManage: () => void }) {
+function HabitsTasksCard({ onManage }: { onManage: () => void }) {
+  const { data, today } = useApp()
+  const track = useRef<HTMLDivElement>(null)
+  const panes = useRef<(HTMLDivElement | null)[]>([])
+  const [page, setPage] = useState(0)
+  const [height, setHeight] = useState<number>()
+  const due = dueHabits(data, today)
+  const habitsDone = due.filter((h) => isDone(data, h, today)).length
+  const pending = data.tasks.filter((t) => !t.done).length
+
+  // La tarjeta toma la altura de la página visible (sin huecos al cambiar).
+  useEffect(() => {
+    const el = panes.current[page]
+    if (!el) return
+    const ro = new ResizeObserver(() => setHeight(el.offsetHeight))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [page])
+
+  const goTo = (i: number) => {
+    const el = track.current
+    if (el) el.scrollTo({ left: i * el.clientWidth, behavior: 'smooth' })
+    setPage(i)
+  }
+
+  const tabs = [
+    { label: 'Hábitos diarios', badge: due.length ? `${habitsDone}/${due.length}` : '', ok: due.length > 0 && habitsDone === due.length },
+    { label: 'Tareas de hoy', badge: data.tasks.length ? (pending ? String(pending) : '✓') : '', ok: data.tasks.length > 0 && pending === 0 },
+  ]
+
+  return (
+    <section className="animate-fade-up overflow-hidden rounded-[28px] border border-black/[0.04] bg-surface pt-4 shadow-[0_1px_2px_rgba(39,39,42,0.04),0_8px_24px_-12px_rgba(39,39,42,0.08)]">
+      <div className="mx-4 flex rounded-2xl bg-cream p-1" role="tablist">
+        {tabs.map((t, i) => (
+          <button
+            key={t.label}
+            role="tab"
+            aria-label={t.label}
+            aria-selected={page === i}
+            onClick={() => goTo(i)}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-[14px] font-bold transition ${page === i ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}
+          >
+            {t.label}
+            {t.badge && (
+              <span className={`rounded-full px-1.5 py-0.5 text-[11px] tabular-nums ${t.ok ? 'bg-mint-soft text-mint-dark' : 'bg-lilac text-lavender-dark'}`}>{t.badge}</span>
+            )}
+          </button>
+        ))}
+      </div>
+      <div
+        ref={track}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          const p = Math.round(el.scrollLeft / el.clientWidth)
+          if (p !== page) setPage(p)
+        }}
+        className="flex snap-x snap-mandatory items-start overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{ height, transition: 'height 0.25s ease' }}
+      >
+        <div ref={(el) => void (panes.current[0] = el)} className="w-full shrink-0 snap-start px-5 pb-5 pt-4">
+          <HabitsPanel onManage={onManage} />
+        </div>
+        <div ref={(el) => void (panes.current[1] = el)} className="w-full shrink-0 snap-start px-5 pb-5 pt-4">
+          <TasksPanel />
+        </div>
+      </div>
+      <div className="-mt-2 flex justify-center gap-1.5 pb-3" aria-hidden>
+        {[0, 1].map((i) => (
+          <span key={i} className={`h-1.5 rounded-full transition-all ${page === i ? 'w-5 bg-lavender' : 'w-1.5 bg-black/15'}`} />
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function HabitsPanel({ onManage }: { onManage: () => void }) {
   const { data, today } = useApp()
   const toggle = useHabitToggle()
   const [creating, setCreating] = useState(false)
   const due = dueHabits(data, today)
   const done = due.filter((h) => isDone(data, h, today)).length
-  const allDone = due.length > 0 && done === due.length
 
   return (
-    <Card eyebrow="DAILY HABITS" title="Hábitos diarios" icon={<Leaf size={19} />} right={due.length > 0 ? <Pill success={allDone}>{done}/{due.length}</Pill> : undefined}>
+    <div>
       {due.length > 0 && (
         <div className="mb-3">
           <ProgressBar value={done / due.length} label="Hábitos completados hoy" />
@@ -199,7 +289,7 @@ function HabitsTodayCard({ onManage }: { onManage: () => void }) {
         )}
       </div>
       <HabitSheet open={creating} onClose={() => setCreating(false)} />
-    </Card>
+    </div>
   )
 }
 
@@ -213,38 +303,6 @@ function HabitRow({ habit, done, streak, onToggle }: { habit: Habit; done: boole
       </button>
       {streak > 1 && <span className="shrink-0 text-[12px] font-bold text-orange-400">🔥 {streak}</span>}
     </li>
-  )
-}
-
-/* ---------- Tu día (diario) ---------- */
-
-function DiaryTodayCard({ onWrite }: { onWrite: () => void }) {
-  const { data, today, actions } = useApp()
-  const toast = useToast()
-  const entry = data.journal[today]
-  const url = usePhoto(entry?.photo)
-  const wrote = !!entry?.note.trim()
-
-  return (
-    <Card eyebrow="JOURNAL" title="Tu día" icon={<PenLine size={19} />}>
-      <p className="-mt-1 mb-2 text-[13px] font-semibold text-ink">¿Cómo te sientes?</p>
-      <MoodPicker
-        value={entry?.mood}
-        onChange={(m) => {
-          if (!entry?.mood) toast({ emoji: MOODS[m - 1].emoji, message: 'Ánimo registrado. Gracias por escucharte.' })
-          actions.setMood(m)
-        }}
-      />
-      {(wrote || url) && (
-        <button onClick={onWrite} className="mt-4 flex w-full gap-3 rounded-2xl bg-cream p-3 text-left transition hover:bg-lilac/40">
-          {url && <img src={url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />}
-          <p className="line-clamp-3 text-[14px] leading-snug text-ink">{wrote ? entry!.note : 'Foto del día guardada 📸'}</p>
-        </button>
-      )}
-      <Button variant={wrote ? 'ghost' : 'primary'} className="mt-4 w-full" onClick={onWrite}>
-        <PenLine size={16} /> {wrote ? 'Seguir escribiendo' : 'Escribir cómo fue mi día'}
-      </Button>
-    </Card>
   )
 }
 

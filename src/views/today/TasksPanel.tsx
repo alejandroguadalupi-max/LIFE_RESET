@@ -1,13 +1,13 @@
-import { CheckCheck, ListTodo } from 'lucide-react'
+import { CheckCheck } from 'lucide-react'
 import { AddInput } from '../../components/AddInput'
-import { Card, Pill } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { ItemRow } from '../../components/ItemRow'
 import { useToast } from '../../components/ui'
 import type { Task } from '../../lib/types'
 import { useApp } from '../../state/AppContext'
 
-export function TasksCard() {
+/** Lista de tareas de hoy (va dentro de la tarjeta Hábitos/Tareas de Hoy). */
+export function TasksPanel() {
   const { data, actions } = useApp()
   const toast = useToast()
   const tasks = data.tasks
@@ -42,12 +42,7 @@ export function TasksCard() {
   )
 
   return (
-    <Card
-      eyebrow="TODAY'S TASKS"
-      title="Tareas de hoy"
-      icon={<ListTodo size={19} />}
-      right={tasks.length > 0 && <Pill success={pending.length === 0}>{pending.length === 0 ? 'Todo hecho' : `${pending.length} pendiente${pending.length > 1 ? 's' : ''}`}</Pill>}
-    >
+    <div>
       <AddInput placeholder="¿Qué tienes que hacer hoy?" label="Añadir tarea" maxLength={120} onAdd={(t) => actions.addTask(t)} />
 
       <div className="mt-3">
@@ -65,6 +60,6 @@ export function TasksCard() {
           </>
         )}
       </div>
-    </Card>
+    </div>
   )
 }
