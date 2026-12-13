@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, useState } from 'react'
 import { todayKey, toKey } from '../lib/date'
 import { createInitialData, reducer, rollover } from '../lib/logic'
 import { localStorageAdapter, type StorageAdapter } from '../lib/storage'
-import type { AppData, AreaId, DateKey, Habit, LifeGoal, Mood, SavingsGoal, Settings, Task, Transaction } from '../lib/types'
+import type { AppData, AreaId, DateKey, Habit, LifeEvent, LifeGoal, Mood, SavingsGoal, Settings, Task, Transaction } from '../lib/types'
 
 function init(adapter: StorageAdapter): AppData {
   const today = todayKey()
@@ -83,6 +83,16 @@ export function useLifeReset(adapter: StorageAdapter = localStorageAdapter) {
       updateSaving: (id: string, patch: Partial<Pick<SavingsGoal, 'name' | 'emoji' | 'target'>>) => dispatch({ type: 'UPDATE_SAVING', id, patch }),
       deleteSaving: (id: string) => dispatch({ type: 'DELETE_SAVING', id }),
       depositSaving: (id: string, amount: number) => dispatch({ type: 'DEPOSIT_SAVING', id, amount, today: t() }),
+
+      addIntention: (text: string) => dispatch({ type: 'ADD_INTENTION', text, today: t() }),
+      toggleIntention: (id: string) => dispatch({ type: 'TOGGLE_INTENTION', id, today: t() }),
+      deleteIntention: (id: string) => dispatch({ type: 'DELETE_INTENTION', id, today: t() }),
+      addEvent: (event: Omit<LifeEvent, 'id'>) => dispatch({ type: 'ADD_EVENT', event }),
+      updateEvent: (id: string, patch: Partial<Omit<LifeEvent, 'id'>>) => dispatch({ type: 'UPDATE_EVENT', id, patch }),
+      deleteEvent: (id: string) => dispatch({ type: 'DELETE_EVENT', id }),
+      setSleep: (hours: number | null, day?: DateKey) => dispatch({ type: 'SET_SLEEP', hours, day: day ?? t(), today: t() }),
+      addMindful: (minutes: number) => dispatch({ type: 'ADD_MINDFUL', minutes, today: t() }),
+      markBadges: (ids: string[]) => dispatch({ type: 'MARK_BADGES', ids }),
 
       replace: (d: AppData) => dispatch({ type: 'REPLACE', data: d, today: t() }),
       resetAll: () => {

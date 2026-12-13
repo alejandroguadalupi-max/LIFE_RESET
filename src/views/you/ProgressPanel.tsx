@@ -6,10 +6,11 @@ import { formatDay, fromKey, WEEKDAY_LETTERS, weekDays } from '../../lib/date'
 import { formatMoneyShort } from '../../lib/money'
 import { bestStreak, computeStreak, habitRate, insights, totalHabitCompletions } from '../../lib/stats'
 import { useApp } from '../../state/AppContext'
+import { LevelCard, WeekReviewCard } from './AchievementsPanel'
 
 function Tile({ value, label, emoji }: { value: ReactNode; label: string; emoji: string }) {
   return (
-    <div className="animate-fade-up rounded-2xl border border-black/[0.03] bg-white p-3.5 shadow-[0_1px_2px_rgba(39,39,42,0.04)]">
+    <div className="animate-fade-up rounded-2xl border border-black/[0.03] bg-surface p-3.5 shadow-[0_1px_2px_rgba(39,39,42,0.04)]">
       <p className="text-lg leading-none">{emoji}</p>
       <p className="mt-2 text-[22px] font-extrabold leading-none tabular-nums text-ink">{value}</p>
       <p className="mt-1 text-[12px] text-muted">{label}</p>
@@ -35,10 +36,11 @@ export function ProgressPanel() {
   return (
     <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
       <div className="space-y-4">
+        <LevelCard />
         {/* Racha */}
-        <section className="relative animate-fade-up overflow-hidden rounded-[28px] bg-gradient-to-br from-[#FFE7D1] via-[#FFD9E6] to-[#E9DDFF] p-6">
+        <section className="relative animate-fade-up overflow-hidden rounded-[28px] bg-gradient-to-br from-[#FFE7D1] via-[#FFD9E6] to-[#E9DDFF] p-6 dark:from-[#3a2418] dark:via-[#3a1a2c] dark:to-[#221c3d]">
           <div className="flex items-center gap-4">
-            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-3xl bg-white/70 text-orange-400 shadow-sm">
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-3xl bg-white/70 text-orange-400 dark:bg-white/10 shadow-sm">
               <Flame size={34} fill="currentColor" className={streak > 0 ? 'animate-flicker' : 'opacity-40'} />
             </div>
             <div>
@@ -82,6 +84,7 @@ export function ProgressPanel() {
       </div>
 
       <div className="space-y-4">
+        <WeekReviewCard />
         <Card eyebrow="INSIGHTS" title="Descubrimientos" icon={<Lightbulb size={19} />}>
           {tips.length === 0 ? (
             <p className="rounded-2xl bg-cream px-4 py-4 text-[13px] leading-relaxed text-muted">

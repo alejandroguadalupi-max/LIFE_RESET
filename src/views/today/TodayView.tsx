@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Droplet, Flame, Leaf, Minus, Plus, Smile, Sparkles, Wallet } from 'lucide-react'
+import { CloudUpload, Droplet, Flame, Leaf, Minus, Plus, Smile, Sparkles, Wallet } from 'lucide-react'
 import { Card, LinkButton, Pill } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { CheckCircle } from '../../components/ItemRow'
@@ -14,6 +14,8 @@ import { quoteOfTheDay } from '../../lib/quotes'
 import { computeStreak, dayScore, dueHabits, habitStreak, isDone, monthSummary, spentOn } from '../../lib/stats'
 import type { Habit } from '../../lib/types'
 import type { TabId } from '../../components/layout/tabs'
+import type { AuthMode } from '../../components/AuthSheet'
+import { useCloud } from '../../state/CloudContext'
 import { useApp } from '../../state/AppContext'
 import { TransactionSheet, type TxSheetState } from '../finance/TransactionSheet'
 import { WeeklyGoalsCard } from '../goals/WeeklyGoalsCard'
@@ -21,26 +23,53 @@ import { HabitSheet } from '../habits/HabitSheet'
 import { useHabitToggle } from '../habits/useHabitToggle'
 import { FocusCard } from './Focus'
 import { TasksCard } from './TasksCard'
+import { BreathCard, EventsCard, IntentionsCard, SleepCard } from './Wellbeing'
 
-export function TodayView({ go }: { go: (tab: TabId) => void }) {
+export function TodayView({ go, onAuth }: { go: (tab: TabId) => void; onAuth: (m: AuthMode) => void }) {
   return (
     <>
       <Greeting />
+      <CloudNudge onAuth={onAuth} />
       <div className="mt-6 grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
           <DayScoreCard />
+          <IntentionsCard />
           <HabitsTodayCard onManage={() => go('habitos')} />
           <TasksCard />
+          <WeeklyGoalsCard compact onMore={() => go('metas')} />
         </div>
         <div className="space-y-4">
           <MoodCard onJournal={() => go('tu')} />
+          <EventsCard />
           <WaterCard />
+          <SleepCard />
           <FocusCard />
-          <WeeklyGoalsCard compact onMore={() => go('metas')} />
+          <BreathCard />
           <MoneyTodayCard onMore={() => go('dinero')} />
         </div>
       </div>
     </>
+  )
+}
+
+/** Sin cuenta, los datos solo viven en este navegador: invitamos a guardarlos en la nube. */
+function CloudNudge({ onAuth }: { onAuth: (m: AuthMode) => void }) {
+  const cloud = useCloud()
+  if (!cloud.enabled || cloud.loading || cloud.user) return null
+  return (
+    <button
+      onClick={() => onAuth('signup')}
+      className="mt-5 flex w-full animate-fade-up items-center gap-3 rounded-[22px] border border-lavender/25 bg-gradient-to-r from-lilac to-surface p-3.5 text-left transition hover:border-lavender/50"
+    >
+      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-lavender to-accent-deep text-white">
+        <CloudUpload size={20} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14px] font-bold text-ink">Tus datos solo están en este dispositivo</span>
+        <span className="block text-[12px] text-muted">Crea tu cuenta gratis y se guardarán solos en la nube, para siempre.</span>
+      </span>
+      <span className="shrink-0 rounded-full bg-lavender px-3 py-1.5 text-[12px] font-bold text-white">Guardar</span>
+    </button>
   )
 }
 
@@ -54,7 +83,7 @@ function Greeting() {
         {greeting(now)}
         {name && (
           <>
-            , <span className="bg-gradient-to-r from-lavender to-[#8B5CF6] bg-clip-text text-transparent">{name}</span>
+            , <span className="bg-gradient-to-r from-lavender to-accent-deep bg-clip-text text-transparent">{name}</span>
           </>
         )}
         <span className="ml-2 inline-block origin-bottom animate-wave">✨</span>
@@ -93,10 +122,11 @@ function DayScoreCard() {
         </div>
       </div>
       <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {parts.map((p) => {
+        {parts.map((p, i) => {
           const complete = p.done >= p.total
+          const lastOdd = parts.length % 2 === 1 && i === parts.length - 1
           return (
-            <div key={p.key} className={`rounded-2xl px-3 py-2.5 transition-colors ${complete ? 'bg-mint-soft' : 'bg-cream'}`}>
+            <div key={p.key} className={`rounded-2xl px-3 py-2.5 transition-colors ${complete ? 'bg-mint-soft' : 'bg-cream'} ${lastOdd ? 'col-span-2 sm:col-span-1' : ''}`}>
               <p className={`text-[11px] font-semibold ${complete ? 'text-mint-dark' : 'text-muted'}`}>{p.label}</p>
               <p className="text-[15px] font-bold tabular-nums text-ink">{p.key === 'mood' ? (complete ? MOODS[(data.journal[today]?.mood ?? 3) - 1].emoji : '—') : `${p.done}/${p.total}`}</p>
             </div>

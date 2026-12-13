@@ -1,15 +1,24 @@
 import { useEffect, useRef, useState } from 'react'
-import { Download, Minus, Plus, RotateCcw, Upload } from 'lucide-react'
+import { ChevronDown, Download, Minus, Monitor, Moon, Plus, RotateCcw, Sun, Upload } from 'lucide-react'
 import { todayKey } from '../lib/date'
 import { normalize } from '../lib/logic'
 import { parseAmount } from '../lib/money'
-import type { AppData } from '../lib/types'
+import type { Accent, AppData, Theme } from '../lib/types'
 import { useApp } from '../state/AppContext'
 import { useCloud } from '../state/CloudContext'
 import { AccountSection } from './AccountSection'
 import type { AuthMode } from './AuthSheet'
 import { LogoMark } from './Logo'
-import { inputCls, Label, Modal, useConfirm, useToast } from './ui'
+import { inputCls, Label, Modal, Segmented, useConfirm, useToast } from './ui'
+
+const ACCENT_SWATCH: { id: Accent; label: string; color: string }[] = [
+  { id: 'lavanda', label: 'Lavanda', color: '#a78bfa' },
+  { id: 'oceano', label: 'Océano', color: '#60a5fa' },
+  { id: 'rosa', label: 'Rosa', color: '#f472b6' },
+  { id: 'esmeralda', label: 'Esmeralda', color: '#34d399' },
+  { id: 'ambar', label: 'Ámbar', color: '#f59e0b' },
+  { id: 'grafito', label: 'Grafito', color: '#71717a' },
+]
 
 export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClose: () => void; onAuth: (m: AuthMode) => void }) {
   const { data, actions } = useApp()
@@ -75,7 +84,7 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
       <button onClick={() => onChange(value - step)} aria-label={`Menos ${label}`} className="grid h-9 w-9 place-items-center rounded-full bg-cream hover:bg-lilac/60">
         <Minus size={15} />
       </button>
-      <span className="w-10 text-center text-[15px] font-bold tabular-nums text-ink">{value}</span>
+      <span className="w-10 text-center text-[15px] font-bold tabular-nums text-ink">{String(value).replace('.', ',')}</span>
       <button onClick={() => onChange(value + step)} aria-label={`Más ${label}`} className="grid h-9 w-9 place-items-center rounded-full bg-cream hover:bg-lilac/60">
         <Plus size={15} />
       </button>
@@ -94,6 +103,32 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
         onDone={onClose}
       />
 
+      <Label>Apariencia</Label>
+      <Segmented<Theme>
+        value={s.theme}
+        onChange={(theme) => actions.updateSettings({ theme })}
+        options={[
+          { value: 'system', label: <><Monitor size={15} /> Auto</> },
+          { value: 'light', label: <><Sun size={15} /> Claro</> },
+          { value: 'dark', label: <><Moon size={15} /> Oscuro</> },
+        ]}
+      />
+      <div className="mt-3 flex justify-between gap-1.5">
+        {ACCENT_SWATCH.map((a) => (
+          <button
+            key={a.id}
+            onClick={() => actions.updateSettings({ accent: a.id })}
+            title={a.label}
+            aria-pressed={s.accent === a.id}
+            className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-2 text-[10.5px] font-semibold transition ${s.accent === a.id ? 'bg-lilac text-ink' : 'text-muted hover:bg-cream'}`}
+          >
+            <span className={`h-7 w-7 rounded-full ring-offset-2 ring-offset-surface transition ${s.accent === a.id ? 'ring-2 ring-[var(--color-ink)]' : ''}`} style={{ background: a.color }} />
+            {a.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="mt-5">
       <Label>Tu nombre</Label>
       <input
         value={name}
@@ -103,11 +138,16 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
         placeholder="Para saludarte (opcional)"
         className={inputCls}
       />
+      </div>
 
       <div className="mt-5 space-y-3 rounded-2xl bg-cream/60 p-3">
         <div className="flex items-center justify-between gap-3">
           <span className="text-[14px] font-medium text-ink">💧 Vasos de agua al día</span>
           {stepper(s.waterGoal, (v) => actions.updateSettings({ waterGoal: v }), 'vasos')}
+        </div>
+        <div className="flex items-center justify-between gap-3">
+          <span className="text-[14px] font-medium text-ink">😴 Horas de sueño objetivo</span>
+          {stepper(s.sleepGoal, (v) => actions.updateSettings({ sleepGoal: v }), 'horas', 0.5)}
         </div>
         <div className="flex items-center justify-between gap-3">
           <span className="text-[14px] font-medium text-ink">🎧 Focus por defecto (min)</span>
@@ -124,13 +164,16 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
             }}
             inputMode="decimal"
             placeholder="Sin presupuesto"
-            className={`${inputCls} mt-1.5 bg-white`}
+            className={`${inputCls} mt-1.5 bg-surface`}
           />
         </div>
       </div>
 
-      <div className="mt-5">
-        <Label>Tus datos</Label>
+      <details className="group mt-5 rounded-2xl bg-cream/60 px-3 py-1" open={!signedIn}>
+        <summary className="flex cursor-pointer list-none items-center justify-between py-2.5 text-[13px] font-bold text-ink">
+          {signedIn ? 'Avanzado: copias y restablecer' : 'Tus datos'}
+          <ChevronDown size={16} className="text-muted transition group-open:rotate-180" />
+        </summary>
         <p className="mb-2 text-[12px] leading-relaxed text-muted">
           {signedIn
             ? 'Se guardan solos en este dispositivo y en tu cuenta. También puedes descargar una copia cuando quieras.'
@@ -156,7 +199,7 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
             e.target.value = ''
           }}
         />
-      </div>
+      </details>
 
       <div className="mt-5 rounded-2xl bg-lilac/50 p-4 text-[12px] leading-relaxed text-ink/80">
         <b className="text-ink">📲 Tenla siempre a mano:</b> en iPhone, toca Compartir → “Añadir a pantalla de inicio”. En Android, menú ⋮ → “Añadir a pantalla de inicio”.

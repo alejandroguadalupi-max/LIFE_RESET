@@ -42,7 +42,7 @@ export function FocusCard() {
           <button
             key={m}
             onClick={() => setRunning(m)}
-            className={`rounded-2xl py-3 text-center transition active:scale-95 ${m === def ? 'bg-lavender text-white shadow-[0_8px_20px_-8px_rgba(167,139,250,0.9)]' : 'bg-cream text-ink hover:bg-lilac/60'}`}
+            className={`rounded-2xl py-3 text-center transition active:scale-95 ${m === def ? 'bg-lavender text-white shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--color-lavender)_90%,transparent)]' : 'bg-cream text-ink hover:bg-lilac/60'}`}
             aria-label={`Empezar sesión de ${m} minutos`}
           >
             <span className="block text-lg font-extrabold leading-none">{m}</span>
@@ -64,7 +64,7 @@ export function FocusCard() {
   )
 }
 
-function FocusOverlay({ minutes, task, onFinish }: { minutes: number; task?: string; onFinish: (minutes: number) => void }) {
+export function FocusOverlay({ minutes, task, onFinish }: { minutes: number; task?: string; onFinish: (minutes: number) => void }) {
   const toast = useToast()
   const celebrate = useCelebrate()
   const total = minutes * 60_000
@@ -109,14 +109,14 @@ function FocusOverlay({ minutes, task, onFinish }: { minutes: number; task?: str
   }
 
   return createPortal(
-    <div className="fixed inset-0 z-[55] flex animate-fade-in flex-col items-center justify-center bg-gradient-to-b from-[#F3EEFF] via-cream to-[#F3EEFF] px-6" role="dialog" aria-label="Modo Focus">
-      <button onClick={stop} aria-label="Salir del modo Focus" className="absolute right-5 top-[max(1.25rem,env(safe-area-inset-top))] rounded-full p-2 text-muted transition hover:bg-white">
+    <div className="fixed inset-0 z-[55] flex animate-fade-in flex-col items-center justify-center bg-gradient-to-b from-lilac via-cream to-lilac px-6" role="dialog" aria-label="Modo Focus">
+      <button onClick={stop} aria-label="Salir del modo Focus" className="absolute right-5 top-[max(1.25rem,env(safe-area-inset-top))] rounded-full p-2 text-muted transition hover:bg-surface">
         <X size={22} />
       </button>
       <p className="text-[11px] font-bold tracking-[0.2em] text-lavender">FOCUS MODE</p>
       {task && <p className="mt-2 max-w-xs text-center text-[15px] font-semibold text-ink">{task}</p>}
       <div className="mt-8">
-        <Ring value={1 - left / total} size={260} stroke={14} track="#E9E3FF">
+        <Ring value={1 - left / total} size={260} stroke={14} track="color-mix(in oklab, var(--color-lavender) 22%, transparent)">
           <div className="text-center">
             <p className="text-[64px] font-extrabold leading-none tracking-tight tabular-nums text-ink">
               {mm}:{ss}
@@ -126,7 +126,7 @@ function FocusOverlay({ minutes, task, onFinish }: { minutes: number; task?: str
         </Ring>
       </div>
       <div className="mt-10 flex gap-3">
-        <Button variant="ghost" className="w-36 bg-white" onClick={stop}>
+        <Button variant="ghost" className="w-36 bg-surface" onClick={stop}>
           <Square size={16} fill="currentColor" /> Terminar
         </Button>
         {pausedLeft !== null ? (

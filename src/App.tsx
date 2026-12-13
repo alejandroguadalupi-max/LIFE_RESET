@@ -4,6 +4,8 @@ import { TabBar, TopBar } from './components/layout/Navigation'
 import { isTab, type TabId } from './components/layout/tabs'
 import { AuthSheet, NewPasswordSheet, type AuthMode } from './components/AuthSheet'
 import { SettingsSheet } from './components/SettingsSheet'
+import { BadgeWatcher, QuickAdd } from './components/QuickAdd'
+import { ThemeManager } from './components/ThemeManager'
 import { useToast } from './components/ui'
 import { Welcome } from './components/Welcome'
 import { dayScore } from './lib/stats'
@@ -46,7 +48,7 @@ export default function App() {
       <main className="mx-auto max-w-5xl px-4 pb-32 sm:px-8 md:pb-16">
         <TopBar tab={tab} onTab={go} onSettings={() => setSettings(true)} onAuth={setAuth} />
         <div key={tab} className="pt-3">
-          {tab === 'hoy' && <TodayView go={go} />}
+          {tab === 'hoy' && <TodayView go={go} onAuth={setAuth} />}
           {tab === 'habitos' && <HabitsView />}
           {tab === 'metas' && <GoalsView />}
           {tab === 'dinero' && <FinanceView />}
@@ -55,6 +57,9 @@ export default function App() {
       </main>
       <TabBar tab={tab} onTab={go} />
       <PerfectDayWatcher />
+      <ThemeManager />
+      {data.onboarded && <QuickAdd />}
+      <BadgeWatcher />
       <SettingsSheet open={settings} onClose={() => setSettings(false)} onAuth={setAuth} />
       {!data.onboarded && !auth && !cloud.loading && <Welcome onAuth={setAuth} />}
       <AuthSheet open={!!auth} initialMode={auth ?? 'signup'} onClose={() => setAuth(null)} />

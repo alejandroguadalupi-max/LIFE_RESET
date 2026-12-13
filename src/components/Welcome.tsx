@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, CloudUpload } from 'lucide-react'
 import { useApp } from '../state/AppContext'
 import { useCloud } from '../state/CloudContext'
 import type { AuthMode } from './AuthSheet'
@@ -51,21 +51,36 @@ export function Welcome({ onAuth }: { onAuth: (m: AuthMode) => void }) {
           <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Tu nombre" className={`${inputCls} mt-1.5`} />
         </label>
 
-        <Button type="submit" className="mt-5 w-full">
-          Empezar mi reset <ArrowRight size={17} />
-        </Button>
         {cloud.enabled ? (
           <>
+            <Button
+              type="button"
+              className="mt-5 w-full"
+              onClick={() => {
+                actions.finishOnboarding(name)
+                onAuth('signup')
+              }}
+            >
+              <CloudUpload size={17} /> Crear mi cuenta gratis
+            </Button>
+            <Button type="submit" variant="ghost" className="mt-2 w-full">
+              Empezar sin cuenta <ArrowRight size={17} />
+            </Button>
             <p className="mt-3 text-center text-[13px] text-muted">
               ¿Ya tienes cuenta?{' '}
               <button type="button" className="font-semibold text-lavender-dark" onClick={() => onAuth('signin')}>
                 Inicia sesión
               </button>
             </p>
-            <p className="mt-2 text-center text-[11px] text-muted">Empieza sin registrarte. Te dejamos unos hábitos de ejemplo; cuando quieras, guarda tus datos en la nube.</p>
+            <p className="mt-2 text-center text-[11px] text-muted">Con cuenta, todo se guarda solo en la nube y lo tienes en el móvil y en el ordenador.</p>
           </>
         ) : (
+          <>
+          <Button type="submit" className="mt-5 w-full">
+            Empezar mi reset <ArrowRight size={17} />
+          </Button>
           <p className="mt-3 text-center text-[11px] text-muted">Sin cuentas. Te dejamos unos hábitos de ejemplo para empezar. Tus datos se quedan en este dispositivo.</p>
+          </>
         )}
       </form>
     </Modal>

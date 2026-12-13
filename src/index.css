@@ -1,9 +1,13 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
   --color-cream: #faf9f6;
+  --color-surface: #ffffff;
+  --color-accent-deep: #8b5cf6;
   --color-lavender: #a78bfa;
   --color-lavender-light: #c4b5fd;
   --color-lavender-dark: #7c5ce0;
@@ -54,6 +58,70 @@
   }
 }
 
+/* ---------- Colores de acento (se eligen en Ajustes) ---------- */
+[data-accent='oceano'] {
+  --color-lavender: #60a5fa;
+  --color-lavender-light: #93c5fd;
+  --color-lavender-dark: #2563eb;
+  --color-lilac: #dbeafe;
+  --color-accent-deep: #2563eb;
+}
+[data-accent='rosa'] {
+  --color-lavender: #f472b6;
+  --color-lavender-light: #f9a8d4;
+  --color-lavender-dark: #db2777;
+  --color-lilac: #fce7f3;
+  --color-accent-deep: #db2777;
+}
+[data-accent='esmeralda'] {
+  --color-lavender: #34d399;
+  --color-lavender-light: #6ee7b7;
+  --color-lavender-dark: #047857;
+  --color-lilac: #d1fae5;
+  --color-accent-deep: #059669;
+}
+[data-accent='ambar'] {
+  --color-lavender: #f59e0b;
+  --color-lavender-light: #fcd34d;
+  --color-lavender-dark: #b45309;
+  --color-lilac: #fef3c7;
+  --color-accent-deep: #d97706;
+}
+[data-accent='grafito'] {
+  --color-lavender: #71717a;
+  --color-lavender-light: #a1a1aa;
+  --color-lavender-dark: #3f3f46;
+  --color-lilac: #e4e4e7;
+  --color-accent-deep: #3f3f46;
+}
+
+/* ---------- Modo oscuro ---------- */
+.dark {
+  color-scheme: dark;
+  --color-cream: #0c0b10;
+  --color-surface: #16151c;
+  --color-ink: #f1f0f5;
+  --color-muted: #8e8c9a;
+  --color-black: #ffffff; /* bordes y velos sutiles pasan a ser claros */
+  --color-lavender-dark: #c4b5fd;
+  --color-lilac: #262039;
+  --color-mint-soft: #11301f;
+  --color-mint-dark: #5fd896;
+  --color-rose-50: #3a1219;
+  --color-rose-500: #fb7185;
+  --color-rose-600: #fda4af;
+  --color-orange-50: #3a2010;
+  --color-amber-50: #33260c;
+  --color-amber-600: #fbbf24;
+  --color-sky-100: #0f2a3a;
+  --color-sky-200: #164059;
+}
+.dark[data-accent='oceano'] { --color-lavender-dark: #93c5fd; --color-lilac: #132443; }
+.dark[data-accent='rosa'] { --color-lavender-dark: #f9a8d4; --color-lilac: #3a1530; }
+.dark[data-accent='esmeralda'] { --color-lavender-dark: #6ee7b7; --color-lilac: #0f2e25; }
+.dark[data-accent='ambar'] { --color-lavender-dark: #fcd34d; --color-lilac: #33260c; }
+.dark[data-accent='grafito'] { --color-lavender: #a1a1aa; --color-lavender-dark: #e4e4e7; --color-lilac: #27272a; --color-accent-deep: #52525b; }
+
 html {
   -webkit-tap-highlight-color: transparent;
   -webkit-text-size-adjust: 100%;
@@ -61,6 +129,19 @@ html {
 
 body {
   @apply bg-cream font-sans text-ink antialiased;
+  /* Halo suave del color de acento: da profundidad sin distraer. */
+  background-image: radial-gradient(1100px 520px at 50% -260px, color-mix(in oklab, var(--color-lavender) 22%, transparent), transparent 70%);
+  background-repeat: no-repeat;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.dark body {
+  background-image: radial-gradient(1100px 560px at 50% -260px, color-mix(in oklab, var(--color-lavender) 20%, transparent), transparent 70%);
+}
+
+/* Tarjetas en modo oscuro: borde fino luminoso en lugar de sombra. */
+.dark .card-shadow {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04);
 }
 
 button {

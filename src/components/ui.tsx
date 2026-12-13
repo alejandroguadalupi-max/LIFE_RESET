@@ -32,12 +32,12 @@ export function Modal({
   if (!open) return null
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
-      <div className="absolute inset-0 animate-fade-in bg-ink/30 backdrop-blur-[3px]" onClick={onClose} />
+      <div className="absolute inset-0 animate-fade-in bg-[#0b0a10]/40 backdrop-blur-[3px]" onClick={onClose} />
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className={`relative max-h-[92dvh] w-full animate-sheet-up overflow-y-auto overscroll-contain rounded-t-[32px] bg-white px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_20px_60px_-15px_rgba(39,39,42,0.3)] sm:rounded-[32px] sm:px-6 sm:pt-6 ${wide ? 'sm:max-w-lg' : 'sm:max-w-sm'}`}
+        className={`relative max-h-[92dvh] w-full animate-sheet-up overflow-y-auto overscroll-contain rounded-t-[32px] bg-surface px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-3 shadow-[0_20px_60px_-15px_rgba(39,39,42,0.3)] sm:rounded-[32px] sm:px-6 sm:pt-6 ${wide ? 'sm:max-w-lg' : 'sm:max-w-sm'}`}
       >
         <div className="mx-auto mb-3 h-1.5 w-10 rounded-full bg-black/10 sm:hidden" />
         {(title || onClose) && (
@@ -63,11 +63,11 @@ export function Button({
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'primary' | 'ghost' | 'danger' | 'soft-danger' | 'dark' }) {
   const styles = {
-    primary: 'bg-lavender text-white shadow-[0_8px_20px_-8px_rgba(167,139,250,0.9)] hover:bg-lavender-dark',
+    primary: 'bg-lavender text-white shadow-[0_8px_20px_-8px_color-mix(in_oklab,var(--color-lavender)_90%,transparent)] hover:bg-lavender-dark',
     ghost: 'bg-lilac/60 text-ink hover:bg-lilac',
     danger: 'bg-rose-400 text-white hover:bg-rose-500',
     'soft-danger': 'bg-rose-50 text-rose-500 hover:bg-rose-100',
-    dark: 'bg-ink text-white hover:bg-black',
+    dark: 'bg-ink text-cream hover:opacity-90',
   }[variant]
   return (
     <button
@@ -78,7 +78,7 @@ export function Button({
 }
 
 export const inputCls =
-  'w-full rounded-2xl bg-cream px-4 py-3 text-[15px] text-ink outline-none ring-1 ring-black/[0.05] transition placeholder:text-muted/70 focus:bg-white focus:ring-2 focus:ring-lavender/50'
+  'w-full rounded-2xl bg-cream px-4 py-3 text-[15px] text-ink outline-none ring-1 ring-black/[0.05] transition placeholder:text-muted/70 focus:bg-surface focus:ring-2 focus:ring-lavender/50'
 
 export function Label({ children }: { children: ReactNode }) {
   return <p className="mb-1.5 text-[13px] font-semibold text-ink">{children}</p>
@@ -94,7 +94,7 @@ export function Segmented<T extends string>({ value, options, onChange }: { valu
           aria-selected={value === o.value}
           onClick={() => onChange(o.value)}
           className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl py-2 text-sm font-semibold transition ${
-            value === o.value ? 'bg-white text-ink shadow-sm' : 'text-muted hover:text-ink'
+            value === o.value ? 'bg-surface text-ink shadow-sm' : 'text-muted hover:text-ink'
           }`}
         >
           {o.label}
@@ -186,7 +186,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
         aria-live="polite"
       >
         {toast && (
-          <div key={toast.key} className="pointer-events-auto flex max-w-sm animate-toast items-center gap-3 rounded-2xl bg-ink px-4 py-3 text-sm text-white shadow-xl">
+          <div key={toast.key} className="pointer-events-auto flex max-w-sm animate-toast items-center gap-3 rounded-2xl bg-[#1c1b22] px-4 py-3 text-sm text-white shadow-xl ring-1 ring-white/10">
             {toast.emoji && <span className="text-lg leading-none">{toast.emoji}</span>}
             <span className="font-medium">{toast.message}</span>
             {toast.action && (

@@ -12,7 +12,7 @@ export function TopBar({ tab, onTab, onSettings, onAuth }: { tab: TabId; onTab: 
         <button onClick={() => onTab('hoy')} aria-label="Ir a Hoy">
           <Logo />
         </button>
-        <nav className="hidden rounded-2xl bg-white p-1 shadow-[0_1px_2px_rgba(39,39,42,0.05)] md:flex" aria-label="Secciones">
+        <nav className="hidden rounded-2xl bg-surface p-1 shadow-[0_1px_2px_rgba(39,39,42,0.05)] md:flex" aria-label="Secciones">
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
@@ -27,7 +27,7 @@ export function TopBar({ tab, onTab, onSettings, onAuth }: { tab: TabId; onTab: 
         </nav>
         <div className="flex items-center gap-2">
         <CloudBadge onAuth={onAuth} onSettings={onSettings} />
-        <button onClick={onSettings} aria-label="Ajustes" className="grid h-10 w-10 place-items-center rounded-full bg-white text-muted shadow-[0_1px_2px_rgba(39,39,42,0.06)] transition hover:text-lavender-dark">
+        <button onClick={onSettings} aria-label="Ajustes" className="grid h-10 w-10 place-items-center rounded-full bg-surface text-muted shadow-[0_1px_2px_rgba(39,39,42,0.06)] transition hover:text-lavender-dark">
           <Settings size={19} />
         </button>
         </div>
@@ -40,7 +40,7 @@ export function TopBar({ tab, onTab, onSettings, onAuth }: { tab: TabId; onTab: 
 export function TabBar({ tab, onTab }: { tab: TabId; onTab: (t: TabId) => void }) {
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.04] bg-white/85 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-xl md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.05] bg-surface/85 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-xl md:hidden"
       aria-label="Secciones"
     >
       <div className="mx-auto flex max-w-md justify-between">

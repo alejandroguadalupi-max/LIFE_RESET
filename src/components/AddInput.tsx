@@ -6,7 +6,7 @@ export function AddInput({ placeholder, onAdd, maxLength = 80, label }: { placeh
   const canAdd = value.trim().length > 0
   return (
     <form
-      className="flex items-center gap-2 rounded-2xl bg-cream p-1.5 pl-4 ring-1 ring-black/[0.04] transition focus-within:bg-white focus-within:ring-2 focus-within:ring-lavender/50"
+      className="flex items-center gap-2 rounded-2xl bg-cream p-1.5 pl-4 ring-1 ring-black/[0.04] transition focus-within:bg-surface focus-within:ring-2 focus-within:ring-lavender/50"
       onSubmit={(e) => {
         e.preventDefault()
         if (!canAdd) return

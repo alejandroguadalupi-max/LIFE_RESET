@@ -34,7 +34,7 @@ export function FinanceView() {
       <PageTitle title="Dinero" subtitle="Tu dinero, claro y bajo control." />
 
       <div className="mb-4 flex items-center justify-between">
-        <button onClick={() => setMonth(addMonths(month, -1))} aria-label="Mes anterior" className="grid h-10 w-10 place-items-center rounded-full bg-white text-ink shadow-sm transition hover:bg-lilac/60">
+        <button onClick={() => setMonth(addMonths(month, -1))} aria-label="Mes anterior" className="grid h-10 w-10 place-items-center rounded-full bg-surface text-ink shadow-sm transition hover:bg-lilac/60">
           <ChevronLeft size={18} />
         </button>
         <p className="text-[15px] font-bold text-ink">{formatMonth(month)}</p>
@@ -42,7 +42,7 @@ export function FinanceView() {
           onClick={() => setMonth(addMonths(month, 1))}
           disabled={isCurrent}
           aria-label="Mes siguiente"
-          className="grid h-10 w-10 place-items-center rounded-full bg-white text-ink shadow-sm transition hover:bg-lilac/60 disabled:opacity-30"
+          className="grid h-10 w-10 place-items-center rounded-full bg-surface text-ink shadow-sm transition hover:bg-lilac/60 disabled:opacity-30"
         >
           <ChevronRight size={18} />
         </button>
@@ -51,7 +51,7 @@ export function FinanceView() {
       <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
           {/* Balance */}
-          <section className="relative animate-fade-up overflow-hidden rounded-[28px] bg-gradient-to-br from-[#B9A4FC] via-lavender to-[#8B6CF0] p-6 text-white shadow-[0_20px_40px_-20px_rgba(139,108,240,0.8)]">
+          <section className="relative animate-fade-up overflow-hidden rounded-[28px] bg-gradient-to-br from-lavender via-lavender to-accent-deep p-6 text-white shadow-[0_20px_40px_-20px_rgba(139,108,240,0.8)]">
             <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/15" />
             <div className="pointer-events-none absolute -bottom-16 right-10 h-32 w-32 rounded-full bg-white/10" />
             <p className="text-[13px] font-semibold text-white/80">Balance de {monthName(month)}</p>
@@ -125,7 +125,7 @@ export function FinanceView() {
                     <li key={s.id} className="rounded-2xl bg-cream p-3.5">
                       <div className="flex items-center gap-3">
                         <button onClick={() => setSavingSheet({ saving: s })} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Editar hucha ${s.name}`}>
-                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-white text-2xl">{s.emoji}</span>
+                          <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-surface text-2xl">{s.emoji}</span>
                           <span className="min-w-0">
                             <span className="block truncate text-[15px] font-semibold text-ink">{s.name}</span>
                             <span className="text-[12px] tabular-nums text-muted">
@@ -135,7 +135,7 @@ export function FinanceView() {
                         </button>
                         <button
                           onClick={() => setDeposit(s)}
-                          className="shrink-0 rounded-xl bg-white px-3 py-2 text-[13px] font-semibold text-lavender-dark shadow-sm transition hover:bg-lilac active:scale-95"
+                          className="shrink-0 rounded-xl bg-surface px-3 py-2 text-[13px] font-semibold text-lavender-dark shadow-sm transition hover:bg-lilac active:scale-95"
                         >
                           + Aportar
                         </button>

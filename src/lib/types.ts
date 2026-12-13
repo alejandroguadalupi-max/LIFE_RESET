@@ -76,7 +76,30 @@ export interface SavingsGoal {
   saved: number
 }
 
+export type Theme = 'system' | 'light' | 'dark'
+export type Accent = 'lavanda' | 'oceano' | 'rosa' | 'esmeralda' | 'ambar' | 'grafito'
+
+export interface Intention {
+  id: string
+  text: string
+  done: boolean
+}
+
+/** Fecha importante con cuenta atrás (cumpleaños, viaje, examen…). */
+export interface LifeEvent {
+  id: string
+  title: string
+  emoji: string
+  date: DateKey
+  /** Se repite cada año (cumpleaños, aniversarios). */
+  yearly: boolean
+}
+
 export interface Settings {
+  theme: Theme
+  accent: Accent
+  /** Horas de sueño objetivo. */
+  sleepGoal: number
   userName: string
   waterGoal: number
   focusMinutes: number
@@ -111,4 +134,13 @@ export interface AppData {
   savings: SavingsGoal[]
   /** Nº de acciones realizadas cada día. Base de rachas, mapa de calor y resumen semanal. */
   activity: Record<DateKey, number>
+  /** Propósitos del día (máx. 3 por día). */
+  intentions: Record<DateKey, Intention[]>
+  events: LifeEvent[]
+  /** Horas dormidas la noche anterior a cada día. */
+  sleep: Record<DateKey, number>
+  /** Minutos de respiración consciente por día. */
+  mindful: Record<DateKey, number>
+  /** Logros ya celebrados (para no repetir la celebración). */
+  badges: string[]
 }

@@ -35,7 +35,7 @@ export function CloudBadge({ onAuth, onSettings }: { onAuth: (m: AuthMode) => vo
     return (
       <button
         onClick={() => onAuth('signup')}
-        className="flex h-10 items-center gap-1.5 rounded-full bg-lavender px-3.5 text-[13px] font-bold text-white shadow-[0_6px_16px_-6px_rgba(167,139,250,0.9)] transition hover:bg-lavender-dark active:scale-95"
+        className="flex h-10 items-center gap-1.5 rounded-full bg-lavender px-3.5 text-[13px] font-bold text-white shadow-[0_6px_16px_-6px_color-mix(in_oklab,var(--color-lavender)_90%,transparent)] transition hover:bg-lavender-dark active:scale-95"
       >
         <CloudUpload size={17} /> <span className="hidden min-[380px]:inline">Guardar</span>
       </button>
@@ -47,7 +47,7 @@ export function CloudBadge({ onAuth, onSettings }: { onAuth: (m: AuthMode) => vo
     <button
       onClick={onSettings}
       title={statusText(status, null).split(' · ')[0]}
-      className={`grid h-10 w-10 place-items-center rounded-full bg-white shadow-[0_1px_2px_rgba(39,39,42,0.06)] transition hover:bg-lilac/40 ${color}`}
+      className={`grid h-10 w-10 place-items-center rounded-full bg-surface shadow-[0_1px_2px_rgba(39,39,42,0.06)] transition hover:bg-lilac/40 ${color}`}
     >
       <Icon size={19} />
     </button>
@@ -95,13 +95,13 @@ export function AccountSection({ onAuth, onDone }: { onAuth: (m: AuthMode) => vo
   if (!cloud.user) {
     return (
       <div className="mb-5">
-        <div className="rounded-3xl bg-gradient-to-br from-lavender to-lavender-dark p-4 text-white">
+        <div className="rounded-3xl bg-gradient-to-br from-lavender to-accent-deep p-4 text-white">
           <p className="flex items-center gap-2 text-[15px] font-bold">
             <CloudUpload size={19} /> Guarda tus datos en la nube
           </p>
           <p className="mt-1 text-[12.5px] leading-relaxed text-white/85">Así no los pierdes nunca y puedes usar LIFE RESET en el móvil y en el ordenador a la vez.</p>
           <div className="mt-3 flex gap-2">
-            <button onClick={() => onAuth('signup')} className="flex-1 rounded-full bg-white py-2.5 text-[13px] font-bold text-lavender-dark active:scale-[0.98]">
+            <button onClick={() => onAuth('signup')} className="flex-1 rounded-full bg-surface py-2.5 text-[13px] font-bold text-lavender-dark active:scale-[0.98]">
               Crear cuenta
             </button>
             <button onClick={() => onAuth('signin')} className="flex-1 rounded-full bg-white/15 py-2.5 text-[13px] font-bold text-white hover:bg-white/25 active:scale-[0.98]">

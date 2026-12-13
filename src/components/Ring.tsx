@@ -6,7 +6,7 @@ export function Ring({
   size = 120,
   stroke = 12,
   children,
-  track = '#EDE9FE',
+  track = 'var(--color-lilac)',
   color,
 }: {
   value: number
@@ -26,22 +26,21 @@ export function Ring({
       <svg width={size} height={size} className="-rotate-90">
         <defs>
           <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#C4B5FD" />
-            <stop offset="1" stopColor="#8B5CF6" />
+            <stop offset="0" style={{ stopColor: 'var(--color-lavender-light)' }} />
+            <stop offset="1" style={{ stopColor: 'var(--color-accent-deep)' }} />
           </linearGradient>
         </defs>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={track} strokeWidth={stroke} />
+        <circle cx={size / 2} cy={size / 2} r={r} fill="none" style={{ stroke: track }} strokeWidth={stroke} />
         <circle
           cx={size / 2}
           cy={size / 2}
           r={r}
           fill="none"
-          stroke={color ?? (complete ? '#6FCF97' : `url(#${id})`)}
           strokeWidth={stroke}
           strokeLinecap="round"
           strokeDasharray={c}
           strokeDashoffset={c * (1 - v)}
-          style={{ transition: 'stroke-dashoffset 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), stroke 0.3s' }}
+          style={{ stroke: color ?? (complete ? 'var(--color-mint)' : `url(#${id})`), transition: 'stroke-dashoffset 0.7s cubic-bezier(0.2, 0.8, 0.2, 1), stroke 0.3s' }}
         />
       </svg>
       {children && <div className="absolute inset-0 grid place-items-center">{children}</div>}

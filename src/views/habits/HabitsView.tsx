@@ -1,20 +1,22 @@
 import { useState } from 'react'
-import { Check, Plus, Sparkles } from 'lucide-react'
+import { CalendarDays, Check, ListChecks, Plus, Sparkles } from 'lucide-react'
 import { Card, PageTitle } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { CheckCircle } from '../../components/ItemRow'
 import { Ring } from '../../components/Ring'
-import { Button } from '../../components/ui'
+import { Button, Segmented } from '../../components/ui'
 import { addDays, dow, formatDay, fromKey, WEEKDAY_LETTERS, weekDays } from '../../lib/date'
 import { habitDay, habitStreak, isDone, isDue } from '../../lib/stats'
 import type { Habit } from '../../lib/types'
 import { useApp } from '../../state/AppContext'
 import { frequencyLabel, HabitSheet } from './HabitSheet'
+import { HistoryPanel } from './HistoryPanel'
 import { useHabitToggle } from './useHabitToggle'
 
 export function HabitsView() {
   const { data, today } = useApp()
   const [sheet, setSheet] = useState<{ habit: Habit | null } | null>(null)
+  const [view, setView] = useState<'today' | 'history'>('today')
 
   const week = weekDays(today)
   const dueToday = data.habits.filter((h) => isDue(h, today))
@@ -32,6 +34,21 @@ export function HabitsView() {
         }
       />
 
+      <div className="mb-4 max-w-sm">
+        <Segmented
+          value={view}
+          onChange={setView}
+          options={[
+            { value: 'today', label: <><ListChecks size={15} /> Esta semana</> },
+            { value: 'history', label: <><CalendarDays size={15} /> Historial</> },
+          ]}
+        />
+      </div>
+
+      {view === 'history' ? (
+        <HistoryPanel />
+      ) : (
+      <>
       <Card className="mb-4">
         <div className="flex justify-between gap-1">
           {week.map((d, i) => {
@@ -73,6 +90,8 @@ export function HabitsView() {
       )}
 
       <p className="mt-4 px-1 text-center text-[12px] text-muted">¿Se te olvidó marcar algo? Toca los puntos de los últimos días para corregirlo.</p>
+      </>
+      )}
 
       <HabitSheet open={!!sheet} habit={sheet?.habit} onClose={() => setSheet(null)} />
     </>
@@ -88,7 +107,7 @@ function HabitCard({ habit, onOpen }: { habit: Habit; onOpen: () => void }) {
   const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
 
   return (
-    <div className={`animate-fade-up rounded-[24px] border bg-white p-4 shadow-[0_1px_2px_rgba(39,39,42,0.04)] transition ${doneToday ? 'border-mint/40' : 'border-black/[0.04]'}`}>
+    <div className={`animate-fade-up rounded-[24px] border bg-surface p-4 shadow-[0_1px_2px_rgba(39,39,42,0.04)] transition ${doneToday ? 'border-mint/40' : 'border-black/[0.04]'}`}>
       <div className="flex items-center gap-3">
         <button onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 text-left" aria-label={`Ver y editar ${habit.name}`}>
           <span className={`grid h-12 w-12 shrink-0 place-items-center rounded-2xl text-2xl transition ${doneToday ? 'bg-mint-soft' : 'bg-lilac/70'}`}>{habit.emoji}</span>

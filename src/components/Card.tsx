@@ -17,7 +17,7 @@ export function Card({
 }) {
   return (
     <section
-      className={`animate-fade-up rounded-[28px] border border-black/[0.03] bg-white p-5 shadow-[0_1px_2px_rgba(39,39,42,0.04),0_8px_24px_-12px_rgba(39,39,42,0.08)] sm:p-6 ${className}`}
+      className={`animate-fade-up rounded-[28px] card-shadow border border-black/[0.04] bg-surface p-5 shadow-[0_1px_2px_rgba(39,39,42,0.04),0_8px_24px_-12px_rgba(39,39,42,0.08)] sm:p-6 ${className}`}
     >
       {(title || eyebrow) && (
         <header className="mb-4 flex items-start justify-between gap-3">

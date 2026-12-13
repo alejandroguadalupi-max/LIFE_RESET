@@ -13,13 +13,13 @@ Web app para organizar toda tu vida desde el móvil: hábitos, tareas, metas, di
 
 | Pestaña | Contenido |
 |---|---|
-| **Hoy** | Saludo y frase del día · **puntuación del día** (anillo con hábitos, tareas, agua y ánimo) · racha · hábitos que tocan hoy · tareas con ★ importantes · check-in de ánimo · contador de agua · **Modo Focus** a pantalla completa (15/25/45/60 min) · objetivos de la semana · gasto rápido |
-| **Hábitos** | Semana en anillos · hábitos con emoji y **días concretos** (p. ej. L-X-V) · racha por hábito · últimos 7 días (se puede corregir un olvido) · ficha con racha, mejor racha, % de 30 días y **mapa de calor** |
+| **Hoy** | Saludo y frase del día · **puntuación del día** (hábitos, tareas, propósitos, agua y ánimo) · racha · **3 propósitos del día** · hábitos que tocan hoy · tareas con ★ importantes · check-in de ánimo · **fechas importantes con cuenta atrás** (anuales o puntuales) · agua · **sueño** · **Modo Focus** · **respiración guiada** a pantalla completa · objetivos de la semana · gasto rápido |
+| **Hábitos** | **Historial completo**: un círculo por cada día del año, para todos los hábitos juntos y para cada uno, año a año · semana en anillos · hábitos con emoji y **días concretos** (p. ej. L-X-V) · racha por hábito · últimos 7 días (se puede corregir un olvido) · ficha con racha, mejor racha, % de 30 días y **mapa de calor** |
 | **Metas** | 3 objetivos semanales · **metas de vida** por área (salud, mente, relaciones, carrera, finanzas, ocio) con fecha límite, pasos y progreso · "Tu vida en equilibrio" |
 | **Dinero** | Balance del mes · ingresos y gastos por categoría · **presupuesto mensual con "te quedan X €/día"** · desglose de gastos · **huchas** de ahorro · historial por día · navegación por meses |
-| **Tú** | Racha y mejor racha · estadísticas totales · semana en barras · **descubrimientos** calculados con tus datos (p. ej. cómo cambian tus hábitos los días de buen ánimo, tu día más productivo o tu proyección de gasto) · mapa de constancia · ranking de hábitos · **diario** con 3 gratitudes y calendario de ánimo |
+| **Tú** | **Nivel y XP** (cada acción real suma) · **22 logros** desbloqueables con progreso · **resumen de la semana pasada** comparado con la anterior · racha y mejor racha · estadísticas totales · semana en barras · **descubrimientos** calculados con tus datos (p. ej. cómo cambian tus hábitos los días de buen ánimo, tu día más productivo o tu proyección de gasto) · mapa de constancia · ranking de hábitos · **diario** con 3 gratitudes y calendario de ánimo |
 
-Además: confeti al completar el día, todos los hábitos, una meta o una hucha · deshacer al borrar tareas y movimientos · confirmación antes de borrar lo importante · ajustes (nombre, meta de agua, minutos de Focus, presupuesto) · copia de seguridad y restauración · la pestaña se guarda en la URL (el botón "atrás" del móvil funciona).
+Además: **modo oscuro** (automático, claro u oscuro) y **6 colores de acento** · **botón “+”** para apuntar cualquier cosa en 2 toques (tarea, propósito, gasto, ingreso, hábito, fecha, agua, Focus, respirar) · confeti al completar el día, todos los hábitos, una meta o una hucha · deshacer al borrar tareas y movimientos · confirmación antes de borrar lo importante · ajustes (nombre, meta de agua, minutos de Focus, presupuesto) · copia de seguridad y restauración · la pestaña se guarda en la URL (el botón "atrás" del móvil funciona).
 
 **Nada es inventado:** cada número sale de lo que el usuario ha hecho. Los descubrimientos solo aparecen cuando hay datos suficientes.
 
@@ -119,4 +119,3 @@ La app es **local-first**: siempre lee y escribe al instante en el navegador (`l
 6. **Una sola moneda (€)** y presupuesto global, no por categoría.
 7. **No hay modo oscuro.**
 8. **Interfaz en español** (con títulos de sección en inglés por estética).
-9. **El historial detallado de hábitos se guarda ~400 días** (rachas y actividad diaria, siempre).

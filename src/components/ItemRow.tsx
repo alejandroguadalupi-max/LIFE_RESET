@@ -23,7 +23,7 @@ export function CheckCircle({ done, onClick, label, size = 28 }: { done: boolean
       aria-label={label}
       style={{ width: size, height: size }}
       className={`grid shrink-0 place-items-center rounded-full border-2 transition-all duration-200 active:scale-90 ${
-        done ? 'animate-pop border-mint bg-mint text-white' : 'border-lavender/45 bg-white text-transparent hover:border-lavender hover:bg-lilac/40'
+        done ? 'animate-pop border-mint bg-mint text-white' : 'border-lavender/45 bg-surface text-transparent hover:border-lavender hover:bg-lilac/40'
       }`}
     >
       <Check size={size * 0.55} strokeWidth={3.2} />
@@ -65,7 +65,7 @@ export function ItemRow({ text, done, onToggle, onEdit, onDelete, maxLength = 80
             }
           }}
           enterKeyHint="done"
-          className="min-w-0 flex-1 rounded-xl bg-white px-3 py-1.5 text-[15px] text-ink outline-none ring-2 ring-lavender/50"
+          className="min-w-0 flex-1 rounded-xl bg-surface px-3 py-1.5 text-[15px] text-ink outline-none ring-2 ring-lavender/50"
         />
       ) : (
         <button

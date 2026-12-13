@@ -131,7 +131,7 @@ function LifeGoalCard({ goal, onEdit }: { goal: LifeGoal; onEdit: () => void }) 
   }
 
   return (
-    <div className={`animate-fade-up rounded-[24px] border bg-white p-4 shadow-[0_1px_2px_rgba(39,39,42,0.04)] ${goal.done ? 'border-mint/40' : 'border-black/[0.04]'}`}>
+    <div className={`animate-fade-up rounded-[24px] border bg-surface p-4 shadow-[0_1px_2px_rgba(39,39,42,0.04)] ${goal.done ? 'border-mint/40' : 'border-black/[0.04]'}`}>
       <div className="flex items-start gap-3">
         <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-lilac/70 text-2xl">{a.emoji}</span>
         <div className="min-w-0 flex-1">

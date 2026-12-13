@@ -13,7 +13,7 @@ export function MoodPicker({ value, onChange }: { value?: Mood; onChange: (m: Mo
             aria-checked={active}
             onClick={() => onChange(m.value)}
             className={`flex flex-1 flex-col items-center gap-1 rounded-2xl py-2.5 transition-all duration-200 active:scale-95 ${
-              active ? 'bg-lilac shadow-[inset_0_0_0_2px_#A78BFA]' : value ? 'opacity-45 hover:opacity-100' : 'hover:bg-cream'
+              active ? 'bg-lilac shadow-[inset_0_0_0_2px_var(--color-lavender)]' : value ? 'opacity-45 hover:opacity-100' : 'hover:bg-cream'
             }`}
           >
             <span className={`text-[28px] leading-none transition-transform duration-300 ${active ? 'scale-115' : ''}`}>{m.emoji}</span>

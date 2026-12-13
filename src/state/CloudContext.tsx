@@ -63,7 +63,9 @@ export function localUsed(d: AppData): boolean {
     d.lifeGoals.length > 0 ||
     d.transactions.length > 0 ||
     d.savings.length > 0 ||
-    Object.keys(d.journal).length > 0
+    Object.keys(d.journal).length > 0 ||
+    Object.keys(d.intentions).length > 0 ||
+    d.events.length > 0
   )
 }
 

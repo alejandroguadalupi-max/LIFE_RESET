@@ -89,7 +89,7 @@ export function bestStreak(activity: Record<DateKey, number>): number {
 /* ---------- Puntuación del día ---------- */
 
 export interface ScorePart {
-  key: 'habits' | 'tasks' | 'water' | 'mood'
+  key: 'habits' | 'tasks' | 'intentions' | 'water' | 'mood'
   label: string
   done: number
   total: number
@@ -105,6 +105,8 @@ export function dayScore(data: AppData, day: DateKey) {
   if (h.due) parts.push({ key: 'habits', label: 'Hábitos', done: h.done, total: h.due })
   const tasksToday = data.tasks.filter((t) => !t.done || t.completedOn === day)
   if (tasksToday.length) parts.push({ key: 'tasks', label: 'Tareas', done: tasksToday.filter((t) => t.done).length, total: tasksToday.length })
+  const intentions = data.intentions[day] ?? []
+  if (intentions.length) parts.push({ key: 'intentions', label: 'Propósitos', done: intentions.filter((i) => i.done).length, total: intentions.length })
   const goal = data.settings.waterGoal
   parts.push({ key: 'water', label: 'Agua', done: Math.min(goal, data.water[day] ?? 0), total: goal })
   parts.push({ key: 'mood', label: 'Ánimo', done: data.journal[day]?.mood ? 1 : 0, total: 1 })

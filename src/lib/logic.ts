@@ -1,13 +1,17 @@
 import { addDays, weekStart } from './date'
 import { uid } from './id'
-import type { AppData, AreaId, DateKey, Habit, JournalEntry, LifeGoal, Mood, SavingsGoal, Settings, Task, Transaction } from './types'
+import type { Accent, AppData, AreaId, DateKey, Habit, JournalEntry, LifeEvent, LifeGoal, Mood, SavingsGoal, Settings, Task, Theme, Transaction } from './types'
 
 export const MAX_GOALS = 3
+export const MAX_INTENTIONS = 3
 export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
-/** Días de historial de hábitos que se conservan. */
-export const HABIT_HISTORY_DAYS = 400
+/** Límite de días hacia atrás que se recorren al calcular rachas (el historial se guarda entero). */
+export const HABIT_HISTORY_DAYS = 3660
 
-export const DEFAULT_SETTINGS: Settings = { userName: '', waterGoal: 8, focusMinutes: 25, monthlyBudget: 0 }
+export const THEMES: Theme[] = ['system', 'light', 'dark']
+export const ACCENTS: Accent[] = ['lavanda', 'oceano', 'rosa', 'esmeralda', 'ambar', 'grafito']
+
+export const DEFAULT_SETTINGS: Settings = { theme: 'system', accent: 'lavanda', sleepGoal: 8, userName: '', waterGoal: 8, focusMinutes: 25, monthlyBudget: 0 }
 
 const EXAMPLE_HABITS: [string, string][] = [
   ['💧', 'Beber agua'],
@@ -35,6 +39,11 @@ export function createInitialData(today: DateKey): AppData {
     transactions: [],
     savings: [],
     activity: {},
+    intentions: {},
+    events: [],
+    sleep: {},
+    mindful: {},
+    badges: [],
   }
 }
 
@@ -46,14 +55,12 @@ export function createInitialData(today: DateKey): AppData {
 export function rollover(data: AppData, today: DateKey): AppData {
   if (data.lastDay === today) return data
   const week = weekStart(today)
-  const cutoff = addDays(today, -HABIT_HISTORY_DAYS)
   return {
     ...data,
     lastDay: today,
     tasks: data.tasks.filter((t) => !t.done || t.completedOn === today),
     goals: data.goalsWeek === week ? data.goals : [],
     goalsWeek: week,
-    habitLog: Object.fromEntries(Object.entries(data.habitLog).filter(([day]) => day >= cutoff)),
   }
 }
 
@@ -70,6 +77,16 @@ const mapById = <T extends { id: string }>(arr: T[], id: string, fn: (x: T) => T
 
 export type Action =
   | { type: 'ROLLOVER'; today: DateKey }
+  // Propósitos, eventos, bienestar, logros
+  | { type: 'ADD_INTENTION'; text: string; today: DateKey }
+  | { type: 'TOGGLE_INTENTION'; id: string; today: DateKey }
+  | { type: 'DELETE_INTENTION'; id: string; today: DateKey }
+  | { type: 'ADD_EVENT'; event: Omit<LifeEvent, 'id'> }
+  | { type: 'UPDATE_EVENT'; id: string; patch: Partial<Omit<LifeEvent, 'id'>> }
+  | { type: 'DELETE_EVENT'; id: string }
+  | { type: 'SET_SLEEP'; day: DateKey; hours: number | null; today: DateKey }
+  | { type: 'ADD_MINDFUL'; minutes: number; today: DateKey }
+  | { type: 'MARK_BADGES'; ids: string[] }
   | { type: 'FINISH_ONBOARDING'; name: string }
   | { type: 'UPDATE_SETTINGS'; patch: Partial<Settings> }
   // Hábitos
@@ -120,6 +137,72 @@ export function reducer(state: AppData, action: Action): AppData {
   switch (action.type) {
     case 'ROLLOVER':
       return state
+
+    /* ----- Propósitos del día ----- */
+    case 'ADD_INTENTION': {
+      const list = state.intentions[action.today] ?? []
+      const text = clean(action.text, 100)
+      if (!text || list.length >= MAX_INTENTIONS) return state
+      return { ...state, intentions: { ...state.intentions, [action.today]: [...list, { id: uid(), text, done: false }] } }
+    }
+    case 'TOGGLE_INTENTION': {
+      const list = state.intentions[action.today] ?? []
+      const it = list.find((x) => x.id === action.id)
+      if (!it) return state
+      return {
+        ...state,
+        intentions: { ...state.intentions, [action.today]: mapById(list, action.id, (x) => ({ ...x, done: !x.done })) },
+        activity: bump(state.activity, action.today, it.done ? -1 : 1),
+      }
+    }
+    case 'DELETE_INTENTION': {
+      const list = state.intentions[action.today] ?? []
+      const it = list.find((x) => x.id === action.id)
+      if (!it) return state
+      return {
+        ...state,
+        intentions: { ...state.intentions, [action.today]: list.filter((x) => x.id !== action.id) },
+        activity: it.done ? bump(state.activity, action.today, -1) : state.activity,
+      }
+    }
+
+    /* ----- Fechas importantes ----- */
+    case 'ADD_EVENT': {
+      const title = clean(action.event.title, 60)
+      if (!title || !action.event.date) return state
+      return { ...state, events: [...state.events, { ...action.event, title, id: uid() }] }
+    }
+    case 'UPDATE_EVENT': {
+      const p = { ...action.patch }
+      if (p.title !== undefined) p.title = clean(p.title, 60)
+      if (p.title === '') delete p.title
+      return { ...state, events: mapById(state.events, action.id, (e) => ({ ...e, ...p })) }
+    }
+    case 'DELETE_EVENT':
+      return { ...state, events: state.events.filter((e) => e.id !== action.id) }
+
+    /* ----- Bienestar ----- */
+    case 'SET_SLEEP': {
+      const had = state.sleep[action.day] !== undefined
+      const sleep = { ...state.sleep }
+      if (action.hours === null) delete sleep[action.day]
+      else sleep[action.day] = Math.min(16, Math.max(0, Math.round(action.hours * 2) / 2))
+      const has = sleep[action.day] !== undefined
+      return { ...state, sleep, activity: bump(state.activity, action.day, (has ? 1 : 0) - (had ? 1 : 0)) }
+    }
+    case 'ADD_MINDFUL': {
+      const minutes = Math.max(0, Math.round(action.minutes))
+      if (!minutes) return state
+      return {
+        ...state,
+        mindful: { ...state.mindful, [action.today]: (state.mindful[action.today] ?? 0) + minutes },
+        activity: bump(state.activity, action.today, 1),
+      }
+    }
+    case 'MARK_BADGES': {
+      const fresh = action.ids.filter((id) => !state.badges.includes(id))
+      return fresh.length ? { ...state, badges: [...state.badges, ...fresh] } : state
+    }
     case 'FINISH_ONBOARDING':
       return { ...state, onboarded: true, settings: { ...state.settings, userName: clean(action.name, 30) } }
     case 'UPDATE_SETTINGS': {
@@ -129,6 +212,9 @@ export function reducer(state: AppData, action: Action): AppData {
       if (p.waterGoal !== undefined) s.waterGoal = clamp(p.waterGoal, 1, 20)
       if (p.focusMinutes !== undefined) s.focusMinutes = clamp(p.focusMinutes, 5, 120)
       if (p.monthlyBudget !== undefined) s.monthlyBudget = Math.max(0, Math.round(p.monthlyBudget))
+      if (p.theme !== undefined && THEMES.includes(p.theme)) s.theme = p.theme
+      if (p.accent !== undefined && ACCENTS.includes(p.accent)) s.accent = p.accent
+      if (p.sleepGoal !== undefined) s.sleepGoal = Math.min(12, Math.max(4, Math.round(p.sleepGoal * 2) / 2))
       return { ...state, settings: s }
     }
 
@@ -408,6 +494,9 @@ export function normalize(raw: unknown): AppData | null {
     onboarded: d.onboarded === true,
     lastDay,
     settings: {
+      theme: THEMES.includes(settings.theme) ? settings.theme : DEFAULT_SETTINGS.theme,
+      accent: ACCENTS.includes(settings.accent) ? settings.accent : DEFAULT_SETTINGS.accent,
+      sleepGoal: num(settings.sleepGoal, DEFAULT_SETTINGS.sleepGoal),
       userName: str(settings.userName),
       waterGoal: num(settings.waterGoal, DEFAULT_SETTINGS.waterGoal),
       focusMinutes: num(settings.focusMinutes, DEFAULT_SETTINGS.focusMinutes),
@@ -459,5 +548,20 @@ export function normalize(raw: unknown): AppData | null {
       .filter((s) => okId(s) && typeof s.name === 'string')
       .map((s) => ({ id: s.id, name: s.name, emoji: str(s.emoji, '🐷'), target: num(s.target, 1), saved: num(s.saved) })),
     activity: obj(d.activity),
+    intentions: Object.fromEntries(
+      Object.entries(obj(d.intentions)).map(([day, list]) => [
+        day,
+        arr(list)
+          .filter((x) => okId(x) && typeof x.text === 'string')
+          .slice(0, MAX_INTENTIONS)
+          .map((x) => ({ id: x.id, text: x.text, done: x.done === true })),
+      ]),
+    ),
+    events: arr(d.events)
+      .filter((e) => okId(e) && typeof e.title === 'string' && typeof e.date === 'string')
+      .map((e) => ({ id: e.id, title: e.title, emoji: str(e.emoji, '📅'), date: e.date, yearly: e.yearly === true })),
+    sleep: obj(d.sleep),
+    mindful: obj(d.mindful),
+    badges: arr(d.badges).filter((b) => typeof b === 'string'),
   }
 }
