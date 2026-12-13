@@ -110,7 +110,10 @@ interface ConfirmOptions {
   title: string
   message?: string
   confirmLabel?: string
+  cancelLabel?: string
   danger?: boolean
+  /** false = no se cierra tocando fuera ni con Escape: hay que elegir una opción */
+  dismissible?: boolean
 }
 
 const ConfirmContext = createContext<(o: ConfirmOptions) => Promise<boolean>>(async () => false)
@@ -134,14 +137,14 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   return (
     <ConfirmContext.Provider value={confirm}>
       {children}
-      <Modal open={!!opts} onClose={cancel}>
+      <Modal open={!!opts} onClose={opts?.dismissible === false ? undefined : cancel}>
         {opts && (
           <div className="-mt-2">
             <h2 className="pr-8 text-lg font-bold text-ink">{opts.title}</h2>
             {opts.message && <p className="mt-2 text-sm leading-relaxed text-muted">{opts.message}</p>}
-            <div className="mt-6 flex gap-3">
+            <div className={`mt-6 flex gap-3 ${opts.cancelLabel ? 'flex-col-reverse' : ''}`}>
               <Button variant="ghost" className="flex-1" onClick={cancel}>
-                Cancelar
+                {opts.cancelLabel ?? 'Cancelar'}
               </Button>
               <Button variant={opts.danger ? 'danger' : 'primary'} className="flex-1" autoFocus onClick={() => close(true)}>
                 {opts.confirmLabel ?? 'Aceptar'}

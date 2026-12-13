@@ -5,11 +5,16 @@ import { normalize } from '../lib/logic'
 import { parseAmount } from '../lib/money'
 import type { AppData } from '../lib/types'
 import { useApp } from '../state/AppContext'
+import { useCloud } from '../state/CloudContext'
+import { AccountSection } from './AccountSection'
+import type { AuthMode } from './AuthSheet'
 import { LogoMark } from './Logo'
 import { inputCls, Label, Modal, useConfirm, useToast } from './ui'
 
-export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClose: () => void; onAuth: (m: AuthMode) => void }) {
   const { data, actions } = useApp()
+  const cloud = useCloud()
+  const signedIn = !!cloud.user
   const confirm = useConfirm()
   const toast = useToast()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -42,7 +47,7 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
       parsed = null
     }
     if (!parsed) return toast({ emoji: '⚠️', message: 'Ese archivo no es una copia válida' })
-    const ok = await confirm({ title: '¿Restaurar esta copia?', message: 'Sustituirá todos los datos actuales de este dispositivo.', confirmLabel: 'Restaurar' })
+    const ok = await confirm({ title: '¿Restaurar esta copia?', message: signedIn ? 'Sustituirá todos tus datos actuales, también en tu cuenta.' : 'Sustituirá todos los datos actuales de este dispositivo.', confirmLabel: 'Restaurar' })
     if (ok) {
       actions.replace({ ...parsed, onboarded: true })
       toast({ emoji: '✨', message: 'Datos restaurados' })
@@ -53,7 +58,9 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
   const reset = async () => {
     const ok = await confirm({
       title: '¿Restablecer todos los datos?',
-      message: 'Se borrarán hábitos, tareas, metas, diario, finanzas e historial de este dispositivo. No se puede deshacer.',
+      message: signedIn
+        ? 'Se borrarán hábitos, tareas, metas, diario, finanzas e historial, aquí y en tu cuenta. No se puede deshacer.'
+        : 'Se borrarán hábitos, tareas, metas, diario, finanzas e historial de este dispositivo. No se puede deshacer.',
       confirmLabel: 'Borrar todo',
       danger: true,
     })
@@ -79,6 +86,14 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
 
   return (
     <Modal open={open} onClose={onClose} title="Ajustes">
+      <AccountSection
+        onAuth={(m) => {
+          onClose()
+          onAuth(m)
+        }}
+        onDone={onClose}
+      />
+
       <Label>Tu nombre</Label>
       <input
         value={name}
@@ -116,7 +131,11 @@ export function SettingsSheet({ open, onClose }: { open: boolean; onClose: () =>
 
       <div className="mt-5">
         <Label>Tus datos</Label>
-        <p className="mb-2 text-[12px] leading-relaxed text-muted">Se guardan automáticamente solo en este dispositivo. Descarga una copia de vez en cuando para no perder nada.</p>
+        <p className="mb-2 text-[12px] leading-relaxed text-muted">
+          {signedIn
+            ? 'Se guardan solos en este dispositivo y en tu cuenta. También puedes descargar una copia cuando quieras.'
+            : 'Se guardan automáticamente solo en este dispositivo. Descarga una copia de vez en cuando para no perder nada.'}
+        </p>
         <button className={rowCls} onClick={exportData}>
           <Download size={18} className="text-lavender" /> Descargar copia de seguridad
         </button>

@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react'
 import { useCelebrate } from './components/Confetti'
 import { TabBar, TopBar } from './components/layout/Navigation'
 import { isTab, type TabId } from './components/layout/tabs'
+import { AuthSheet, NewPasswordSheet, type AuthMode } from './components/AuthSheet'
 import { SettingsSheet } from './components/SettingsSheet'
 import { useToast } from './components/ui'
 import { Welcome } from './components/Welcome'
 import { dayScore } from './lib/stats'
 import { useApp } from './state/AppContext'
+import { useCloud } from './state/CloudContext'
 import { FinanceView } from './views/finance/FinanceView'
 import { GoalsView } from './views/goals/GoalsView'
 import { HabitsView } from './views/habits/HabitsView'
@@ -22,6 +24,8 @@ export default function App() {
   const { data } = useApp()
   const [tab, setTab] = useState<TabId>(readHash)
   const [settings, setSettings] = useState(false)
+  const [auth, setAuth] = useState<AuthMode | null>(null)
+  const cloud = useCloud()
 
   // La pestaña vive en la URL (#dinero…): el botón "atrás" del móvil funciona y al recargar sigues donde estabas.
   useEffect(() => {
@@ -40,7 +44,7 @@ export default function App() {
   return (
     <div className="min-h-dvh bg-cream">
       <main className="mx-auto max-w-5xl px-4 pb-32 sm:px-8 md:pb-16">
-        <TopBar tab={tab} onTab={go} onSettings={() => setSettings(true)} />
+        <TopBar tab={tab} onTab={go} onSettings={() => setSettings(true)} onAuth={setAuth} />
         <div key={tab} className="pt-3">
           {tab === 'hoy' && <TodayView go={go} />}
           {tab === 'habitos' && <HabitsView />}
@@ -51,8 +55,10 @@ export default function App() {
       </main>
       <TabBar tab={tab} onTab={go} />
       <PerfectDayWatcher />
-      <SettingsSheet open={settings} onClose={() => setSettings(false)} />
-      {!data.onboarded && <Welcome />}
+      <SettingsSheet open={settings} onClose={() => setSettings(false)} onAuth={setAuth} />
+      {!data.onboarded && !auth && !cloud.loading && <Welcome onAuth={setAuth} />}
+      <AuthSheet open={!!auth} initialMode={auth ?? 'signup'} onClose={() => setAuth(null)} />
+      <NewPasswordSheet />
     </div>
   )
 }

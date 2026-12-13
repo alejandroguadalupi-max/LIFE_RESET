@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { useApp } from '../state/AppContext'
+import { useCloud } from '../state/CloudContext'
+import type { AuthMode } from './AuthSheet'
 import { LogoMark } from './Logo'
 import { Button, inputCls, Modal } from './ui'
 
@@ -11,8 +13,9 @@ const STEPS = [
   ['📔', 'Diario, ánimo y tu progreso real'],
 ]
 
-export function Welcome() {
+export function Welcome({ onAuth }: { onAuth: (m: AuthMode) => void }) {
   const { actions } = useApp()
+  const cloud = useCloud()
   const [name, setName] = useState('')
   return (
     <Modal open title="">
@@ -51,7 +54,19 @@ export function Welcome() {
         <Button type="submit" className="mt-5 w-full">
           Empezar mi reset <ArrowRight size={17} />
         </Button>
-        <p className="mt-3 text-center text-[11px] text-muted">Sin cuentas. Te dejamos unos hábitos de ejemplo para empezar. Tus datos se quedan en este dispositivo.</p>
+        {cloud.enabled ? (
+          <>
+            <p className="mt-3 text-center text-[13px] text-muted">
+              ¿Ya tienes cuenta?{' '}
+              <button type="button" className="font-semibold text-lavender-dark" onClick={() => onAuth('signin')}>
+                Inicia sesión
+              </button>
+            </p>
+            <p className="mt-2 text-center text-[11px] text-muted">Empieza sin registrarte. Te dejamos unos hábitos de ejemplo; cuando quieras, guarda tus datos en la nube.</p>
+          </>
+        ) : (
+          <p className="mt-3 text-center text-[11px] text-muted">Sin cuentas. Te dejamos unos hábitos de ejemplo para empezar. Tus datos se quedan en este dispositivo.</p>
+        )}
       </form>
     </Modal>
   )

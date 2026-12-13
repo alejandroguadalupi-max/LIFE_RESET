@@ -1,9 +1,11 @@
 import { Settings } from 'lucide-react'
+import { CloudBadge } from '../AccountSection'
+import type { AuthMode } from '../AuthSheet'
 import { Logo } from '../Logo'
 import { TABS, type TabId } from './tabs'
 
 /** Barra superior: logo, pestañas (en pantallas grandes) y ajustes. */
-export function TopBar({ tab, onTab, onSettings }: { tab: TabId; onTab: (t: TabId) => void; onSettings: () => void }) {
+export function TopBar({ tab, onTab, onSettings, onAuth }: { tab: TabId; onTab: (t: TabId) => void; onSettings: () => void; onAuth: (m: AuthMode) => void }) {
   return (
     <div className="sticky top-0 z-30 -mx-4 bg-cream/80 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl sm:-mx-8 sm:px-8 sm:pt-5">
       <div className="flex items-center justify-between gap-3">
@@ -23,9 +25,12 @@ export function TopBar({ tab, onTab, onSettings }: { tab: TabId; onTab: (t: TabI
             </button>
           ))}
         </nav>
+        <div className="flex items-center gap-2">
+        <CloudBadge onAuth={onAuth} onSettings={onSettings} />
         <button onClick={onSettings} aria-label="Ajustes" className="grid h-10 w-10 place-items-center rounded-full bg-white text-muted shadow-[0_1px_2px_rgba(39,39,42,0.06)] transition hover:text-lavender-dark">
           <Settings size={19} />
         </button>
+        </div>
       </div>
     </div>
   )
