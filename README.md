@@ -65,7 +65,9 @@ src/
     types.ts        Modelo de datos (un único documento JSON por usuario, versión 2)
     logic.ts        Reducer con todas las acciones · cambio de día · validación · migración v1→v2
     stats.ts        Rachas, puntuación del día, resúmenes financieros, descubrimientos
-    storage.ts      Adaptador de almacenamiento (hoy localStorage)
+    storage.ts      Guardado local (localStorage)
+    cloud.ts        Conexión con Supabase
+    sync.ts         Reglas de sincronización
     date.ts, money.ts, areas.ts, quotes.ts
     logic.test.ts   Tests
   state/            Hook principal + contexto (guardado automático, reloj, cambio de día)
@@ -88,21 +90,30 @@ src/
 - **Puntuación del día:** media de las partes que aplican hoy: hábitos que tocan, tareas (si hay), agua respecto a tu meta y registro de ánimo.
 - **Dinero:** importes guardados en céntimos (sin errores de redondeo) y formato español (12,50 €).
 
-## Preparado para cuentas y base de datos
+## Cuentas y sincronización (Supabase)
 
-Todo pasa por la interfaz `StorageAdapter` (`src/lib/storage.ts`) y un único objeto `AppData`. Para añadir cuentas:
+La app es **local-first**: siempre lee y escribe al instante en el navegador (`localStorage`). Si la persona crea una cuenta (opcional), `CloudProvider` (`src/state/CloudContext.tsx`) sube los cambios a Supabase al poco rato y trae los de otros dispositivos al abrir la app, al volver a ella, al recuperar conexión y cada minuto.
 
-1. Crea un adaptador nuevo (Supabase, Firebase…) que implemente `load`, `save`, `clear` y `subscribe`.
-2. Mantén `localStorage` como caché local y sincroniza en segundo plano.
-3. Pásalo a `useLifeReset(miAdaptador)` en `src/state/AppContext.tsx`.
+- **Tabla:** `life_data` (una fila por usuario con todo su `AppData` en JSON). Esquema y reglas de seguridad en [`supabase/schema.sql`](supabase/schema.sql).
+- **Seguridad:** Row Level Security; cada usuario solo puede leer y escribir su fila. La clave `anon/publishable` del `.env` es pública por diseño. **Nunca** pongas la `service_role/secret` en el proyecto.
+- **Sin pisarse:** cada guardado lleva un número de versión (`rev`). Si otro dispositivo guardó antes, la app no sobrescribe: trae lo nuevo, o, si hay cambios en los dos lados, pregunta qué datos conservar y guarda los otros como copia en Ajustes.
+- **Sin conexión:** los cambios quedan marcados como pendientes y se suben al volver internet.
+- **Cerrar sesión** quita los datos del dispositivo (siguen en la cuenta). **Borrar cuenta** elimina cuenta y datos (RGPD).
+- **Sin `.env`** la app funciona igual, solo en local.
 
-Los componentes no cambian.
+### Configurar Supabase desde cero
+
+1. Crea un proyecto en [supabase.com](https://supabase.com) (región UE).
+2. **SQL Editor → New query:** pega `supabase/schema.sql` y ejecútalo.
+3. **Authentication → Sign In / Providers:** Email activado y **Confirm email desactivado** (el correo gratuito de Supabase solo envía a miembros del equipo; para activar la confirmación y la recuperación de contraseña, configura un SMTP propio, por ejemplo Resend, en Authentication → Emails).
+4. **Authentication → URL Configuration:** Site URL = la URL publicada; añade `http://localhost:5173/**` en Redirect URLs.
+5. Copia `.env.example` a `.env` con la Project URL y la clave publishable (Project Settings → API).
 
 ## Limitaciones de esta versión
 
-1. **Los datos viven en el navegador.** Si la persona cambia de móvil o de navegador, o borra los datos de navegación, los pierde, salvo que haya descargado una copia (Ajustes). En iPhone, Safari puede borrar datos de webs no visitadas en unos 7 días, salvo que se añadan a la pantalla de inicio.
-2. **No hay sincronización** entre móvil y ordenador.
-3. **No hay control de acceso:** quien tenga el enlace puede usarla.
+1. **Sin cuenta, los datos viven solo en el navegador.** En iPhone, Safari puede borrarlos si no se visita la web en unos 7 días, salvo que se añada a la pantalla de inicio. Con cuenta, se guardan en la nube.
+2. **Recuperar contraseña necesita un SMTP propio** (ver arriba); con el correo gratuito de Supabase los emails no llegan a los clientes.
+3. **No hay control de acceso por pago:** quien tenga el enlace puede usarla y crear cuenta.
 4. **No hay recordatorios ni notificaciones.**
 5. **No funciona sin conexión la primera vez** (no hay service worker).
 6. **Una sola moneda (€)** y presupuesto global, no por categoría.

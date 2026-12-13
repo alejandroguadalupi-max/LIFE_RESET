@@ -187,7 +187,10 @@ export function CloudProvider({ children }: { children: ReactNode }) {
         const local = dataRef.current
         const json = JSON.stringify(local)
         const meta = loadMeta() // siempre desde localStorage: puede haberlo cambiado otra pestaña
-        if (json === syncedJson.current && !meta.dirty) return
+        if (json === syncedJson.current) {
+          if (meta.dirty) saveMeta({ ...meta, dirty: false })
+          return
+        }
         saveMeta({ ...meta, userId: u.id, dirty: true })
         setStatus('syncing')
         try {
@@ -314,6 +317,9 @@ export function CloudProvider({ children }: { children: ReactNode }) {
       return
     }
     if (!ready.current) return
+    // Se marca como pendiente al instante: si se cierra la app antes de subirlo, no se pierde.
+    const meta = loadMeta()
+    if (meta.userId === user.id && !meta.dirty) saveMeta({ ...meta, dirty: true })
     const t = window.setTimeout(() => void push(), PUSH_DELAY)
     return () => window.clearTimeout(t)
   }, [data, user, push])
