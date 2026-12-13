@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarHeart, CloudUpload, Flame, Plus, Sparkles } from 'lucide-react'
+import { CalendarHeart, Flame, Plus, Sparkles } from 'lucide-react'
 import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { CheckCircle } from '../../components/ItemRow'
@@ -11,19 +11,16 @@ import { upcomingEvents, yearsOn } from '../../lib/review'
 import { computeStreak, dayScore, dueHabits, habitStreak, isDone } from '../../lib/stats'
 import type { Habit } from '../../lib/types'
 import type { TabId } from '../../components/layout/tabs'
-import type { AuthMode } from '../../components/AuthSheet'
-import { useCloud } from '../../state/CloudContext'
 import { useApp } from '../../state/AppContext'
 import { StoryTeaser } from '../dopamine/DopamineView'
 import { HabitSheet } from '../habits/HabitSheet'
 import { useHabitToggle } from '../habits/useHabitToggle'
 import { TasksPanel } from './TasksPanel'
 
-export function TodayView({ go, onAuth }: { go: (tab: TabId) => void; onAuth: (m: AuthMode) => void }) {
+export function TodayView({ go }: { go: (tab: TabId) => void }) {
   return (
     <>
       <Greeting />
-      <CloudNudge onAuth={onAuth} />
       <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
           <DayScoreCard />
@@ -58,33 +55,12 @@ function Greeting() {
   )
 }
 
-/** Sin cuenta, los datos solo viven en este navegador: invitamos a guardarlos en la nube. */
-function CloudNudge({ onAuth }: { onAuth: (m: AuthMode) => void }) {
-  const cloud = useCloud()
-  if (!cloud.enabled || cloud.loading || cloud.user) return null
-  return (
-    <button
-      onClick={() => onAuth('signup')}
-      className="mt-5 flex w-full animate-fade-up items-center gap-3 rounded-[22px] border border-lavender/25 bg-gradient-to-r from-lilac to-surface p-3.5 text-left transition hover:border-lavender/50"
-    >
-      <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-lavender to-accent-deep text-white">
-        <CloudUpload size={20} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block text-[14px] font-bold text-ink">Tus datos solo están en este dispositivo</span>
-        <span className="block text-[12px] text-muted">Crea tu cuenta gratis y se guardarán solos en la nube, para siempre.</span>
-      </span>
-      <span className="shrink-0 rounded-full bg-lavender px-3 py-1.5 text-[12px] font-bold text-white">Guardar</span>
-    </button>
-  )
-}
-
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
-/** Fechas importantes de los próximos 7 días, con hoja de calendario. */
+/** Fechas importantes de los próximos 5 días, con hoja de calendario. */
 function UpcomingCard({ onOpen }: { onOpen: () => void }) {
   const { data, today } = useApp()
-  const soon = upcomingEvents(data, today).filter((x) => x.daysLeft <= 7)
+  const soon = upcomingEvents(data, today).filter((x) => x.daysLeft <= 5)
   if (!soon.length) return null
   return (
     <Card eyebrow="COMING UP" title="Se acerca" icon={<CalendarHeart size={19} />}>
@@ -134,7 +110,7 @@ function UpcomingCard({ onOpen }: { onOpen: () => void }) {
 function DayScoreCard() {
   const { data, today } = useApp()
   const { score, parts } = dayScore(data, today)
-  const streak = computeStreak(data.activity, today)
+  const streak = computeStreak(data.visits, today)
   const pct = Math.round(score * 100)
   const message =
     pct === 100 ? '¡Día perfecto! Eres imparable 🎉' : pct >= 75 ? 'Casi lo tienes. ¡Un último empujón!' : pct >= 40 ? 'Vas muy bien, sigue así.' : pct > 0 ? 'Buen comienzo. Paso a paso.' : 'Tu día empieza con el primer check.'

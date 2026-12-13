@@ -38,12 +38,23 @@ export interface Step {
   completedOn?: DateKey
 }
 
+/** Lo que has hecho un día para acercarte a una meta. */
+export interface GoalNote {
+  id: string
+  day: DateKey
+  text: string
+}
+
 export interface LifeGoal {
   id: string
   title: string
+  /** Por qué es importante para ti. */
+  why?: string
   area: AreaId
   deadline?: DateKey
   steps: Step[]
+  /** Diario de avances: lo que vas haciendo para acercarte. */
+  notes: GoalNote[]
   done: boolean
   completedOn?: DateKey
   createdOn: DateKey
@@ -178,4 +189,6 @@ export interface AppData {
   urges: Record<DateKey, number>
   /** Historia de superación leída cada día (id de la historia). */
   stories: Record<DateKey, string>
+  /** Días en que se abrió la app (base de la racha y del cuadro de constancia). */
+  visits: Record<DateKey, number>
 }

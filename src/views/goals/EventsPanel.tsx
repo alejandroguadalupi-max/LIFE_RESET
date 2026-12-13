@@ -26,14 +26,14 @@ export function EventsPanel() {
           <div className="py-6 text-center">
             <CalendarHeart className="mx-auto text-lavender" size={30} />
             <p className="mt-2 text-[15px] font-bold text-ink">Nada en el horizonte</p>
-            <p className="mt-1 text-[13px] text-muted">Cumpleaños, viajes, exámenes, aniversarios… Añádelos y te avisaremos en el móvil una semana antes, el día antes y el mismo día.</p>
+            <p className="mt-1 text-[13px] text-muted">Cumpleaños, viajes, exámenes, aniversarios… Añádelos y, cuando falten 5 días o menos, te avisaremos cada vez que entres.</p>
           </div>
         </Card>
       ) : (
         <ul className="space-y-2.5">
           {list.map(({ event, next, daysLeft }) => {
             const years = event.yearly ? yearsOn(event, next) : 0
-            const soon = daysLeft <= 7
+            const soon = daysLeft <= 5
             return (
               <li key={event.id}>
                 <button

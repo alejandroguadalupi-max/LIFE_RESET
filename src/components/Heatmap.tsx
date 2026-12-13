@@ -1,4 +1,5 @@
 import { addDays, formatShort, WEEKDAY_LETTERS, weekStart } from '../lib/date'
+import type React from 'react'
 import type { DateKey } from '../lib/types'
 
 /**
@@ -10,9 +11,12 @@ export function Heatmap({
   weeks = 15,
   value,
   title,
+  legend,
 }: {
   today: DateKey
   weeks?: number
+  /** Leyenda propia (por defecto, escala de "menos" a "más"). */
+  legend?: React.ReactNode
   value: (day: DateKey) => number | null
   title: (day: DateKey) => string
 }) {
@@ -56,14 +60,14 @@ export function Heatmap({
       </div>
       <div className="mt-2 flex items-center justify-between text-[11px] text-muted">
         <span>{formatShort(start)}</span>
-        <span className="flex items-center gap-1">
+        {legend ?? <span className="flex items-center gap-1">
           Menos
           <span className="h-2.5 w-2.5 rounded-[3px] bg-lilac/60" />
           <span className="h-2.5 w-2.5 rounded-[3px] bg-lavender/35" />
           <span className="h-2.5 w-2.5 rounded-[3px] bg-lavender/65" />
           <span className="h-2.5 w-2.5 rounded-[3px] bg-lavender" />
           Más
-        </span>
+        </span>}
       </div>
     </div>
   )

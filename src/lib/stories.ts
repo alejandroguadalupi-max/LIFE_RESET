@@ -3,7 +3,8 @@ import type { DateKey } from './types'
 /**
  * Historias reales de superación, una por día.
  * Todas son hechos documentados (entrevistas, biografías o libros de sus protagonistas).
- * Cada una termina con un reto pequeño para hoy que sustituye un rato de redes sociales.
+ * Se ven como un feed vertical (tipo TikTok, pero de lo que te hace crecer), mezcladas con
+ * «verdades»: datos y frases reales que te recuerdan que tu tiempo vale oro.
  */
 export interface Story {
   id: string
@@ -13,7 +14,7 @@ export interface Story {
   title: string
   story: string[]
   lesson: string
-  challenge: string
+  challenge?: string
   source: string
 }
 
@@ -468,6 +469,244 @@ export const STORIES: Story[] = [
     challenge: 'Escríbete una frase de ánimo y léela cada vez que vayas a abrir redes hoy.',
     source: 'Federación Española de Bádminton',
   },
+  {
+    id: 'edison',
+    emoji: '💡',
+    name: 'Thomas Edison',
+    role: 'Inventor',
+    title: 'Vio arder el trabajo de su vida a los 67 años',
+    story: [
+      'En diciembre de 1914, un incendio destruyó buena parte de la fábrica de Thomas Edison en West Orange (Nueva Jersey). Se perdieron años de prototipos y documentos.',
+      'Según contó su hijo Charles, Edison, con 67 años, le pidió que fuera a buscar a su madre porque «nunca volverá a ver un fuego así». Al día siguiente dijo que había algo bueno en el desastre: todos los errores se habían quemado.',
+      'Empezaron a reconstruir enseguida y, en pocas semanas, la fábrica volvía a producir.',
+    ],
+    lesson: 'Nunca es tarde para empezar de nuevo. A veces el desastre te deja el camino despejado.',
+    source: 'Relato de Charles Edison; Thomas Edison National Historical Park',
+  },
+  {
+    id: 'lincoln',
+    emoji: '🎩',
+    name: 'Abraham Lincoln',
+    role: 'Presidente de EE. UU.',
+    title: 'Perdió elección tras elección',
+    story: [
+      'Abraham Lincoln creció en una cabaña de troncos y apenas fue a la escuela: aprendió leyendo los pocos libros que conseguía prestados.',
+      'Perdió su primera elección en 1832. Años después perdió dos veces la carrera al Senado (1855 y 1858) y la nominación a vicepresidente en 1856.',
+      'En 1860 fue elegido presidente de Estados Unidos. Llevó al país a través de la Guerra Civil y abolió la esclavitud.',
+    ],
+    lesson: 'Perder una batalla no es perder la guerra. Sigue presentándote.',
+    source: 'Biblioteca y Museo Presidencial Abraham Lincoln',
+  },
+  {
+    id: 'carrey',
+    emoji: '🎭',
+    name: 'Jim Carrey',
+    role: 'Actor',
+    title: 'Se escribió un cheque de 10 millones',
+    story: [
+      'Cuando Jim Carrey era adolescente, su familia pasó una época tan dura que llegaron a vivir en una furgoneta. Él dejó el instituto para trabajar como conserje y ayudar en casa.',
+      'Años después, sin éxito todavía en Hollywood, se escribió a sí mismo un cheque de 10 millones de dólares «por servicios de actuación», con fecha de Acción de Gracias de 1995. Lo llevaba en la cartera.',
+      'Poco antes de esa fecha supo que cobraría 10 millones por «Dos tontos muy tontos». Él mismo lo contó en el programa de Oprah Winfrey.',
+    ],
+    lesson: 'Visualiza a dónde vas… y luego trabaja como si ya estuvieras de camino.',
+    source: 'Entrevista con Oprah Winfrey (1997)',
+  },
+  {
+    id: 'stallone',
+    emoji: '🥊',
+    name: 'Sylvester Stallone',
+    role: 'Actor y guionista',
+    title: 'No vendió su guion sin protagonizarlo',
+    story: [
+      'A mediados de los 70, Sylvester Stallone estaba casi sin dinero y nadie le daba papeles. Él mismo ha contado que llegó a vender a su perro porque no podía alimentarlo.',
+      'Escribió el guion de Rocky en pocos días. Los estudios querían comprarlo, pero con una estrella famosa. Él se negó: o lo protagonizaba él, o no había trato.',
+      'Al final aceptaron con poco presupuesto. Rocky ganó el Óscar a la mejor película y Stallone recuperó a su perro, que sale en la película.',
+    ],
+    lesson: 'Apuesta por ti aunque nadie más lo haga todavía.',
+    source: 'Entrevistas de Sylvester Stallone; Academia de Hollywood (1977)',
+  },
+  {
+    id: 'johnson',
+    emoji: '💪',
+    name: 'Dwayne Johnson',
+    role: 'Actor',
+    title: 'Con 7 dólares en el bolsillo',
+    story: [
+      'Dwayne Johnson soñaba con ser jugador profesional de fútbol americano. Las lesiones le cerraron la puerta de la NFL y en 1995 lo echaron de un equipo de la liga canadiense.',
+      'Volvió a casa de sus padres con 7 dólares en el bolsillo. Él lo recuerda como uno de los peores momentos de su vida.',
+      'Empezó de cero en la lucha libre y después en el cine. Llamó a su productora «Seven Bucks» (siete dólares) para no olvidar de dónde venía.',
+    ],
+    lesson: 'Tu peor momento puede ser el punto de partida de tu mejor historia.',
+    source: 'Entrevistas de Dwayne Johnson; Seven Bucks Productions',
+  },
+  {
+    id: 'vujicic',
+    emoji: '🌊',
+    name: 'Nick Vujicic',
+    role: 'Conferenciante',
+    title: 'Nació sin brazos ni piernas',
+    story: [
+      'Nick Vujicic nació en Australia en 1982 con una enfermedad rarísima: sin brazos ni piernas. De niño sufrió acoso y llegó a sentir que su vida no tenía sentido.',
+      'Poco a poco aprendió a escribir, a usar el ordenador, a nadar e incluso a hacer surf con el pequeño pie que tiene.',
+      'Hoy da conferencias por todo el mundo y ha hablado ante millones de personas sobre esperanza y propósito.',
+    ],
+    lesson: 'No eliges lo que te toca. Sí eliges qué haces con ello.',
+    source: 'Life Without Limbs; libro «Una vida sin límites» (2010)',
+  },
+  {
+    id: 'rudolph',
+    emoji: '🏃‍♀️',
+    name: 'Wilma Rudolph',
+    role: 'Atleta olímpica',
+    title: 'Le dijeron que no volvería a andar',
+    story: [
+      'Wilma Rudolph fue la vigésima de 22 hermanos. De pequeña tuvo polio y los médicos dijeron que quizá nunca podría caminar con normalidad. Llevó un aparato ortopédico en la pierna durante años.',
+      'Su familia le daba masajes en la pierna cada día. Con unos 12 años ya caminaba sin ayuda y empezó a correr.',
+      'En los Juegos de Roma 1960 ganó tres medallas de oro y la llamaron la mujer más rápida del mundo.',
+    ],
+    lesson: 'Lo que hoy te frena puede ser lo que mañana te haga imparable.',
+    source: 'Comité Olímpico Internacional',
+  },
+  {
+    id: 'wang',
+    emoji: '👗',
+    name: 'Vera Wang',
+    role: 'Diseñadora de moda',
+    title: 'Su primer vestido, a los 40',
+    story: [
+      'Vera Wang fue patinadora de competición, pero no consiguió plaza en el equipo olímpico de Estados Unidos.',
+      'Trabajó 17 años como editora en Vogue y pasó después por Ralph Lauren. No le ascendieron al puesto que quería.',
+      'Con 40 años diseñó su primer vestido de novia y abrió su propia tienda. Hoy es una de las diseñadoras más famosas del mundo.',
+    ],
+    lesson: 'No hay edad límite para empezar lo que de verdad te importa.',
+    source: 'Biografía de Vera Wang; entrevistas en Vogue',
+  },
+  {
+    id: 'child',
+    emoji: '🍳',
+    name: 'Julia Child',
+    role: 'Cocinera y escritora',
+    title: 'Aprendió a cocinar a los 37',
+    story: [
+      'Julia Child no sabía cocinar casi nada cuando se mudó a París con su marido. Con 37 años se apuntó a la escuela Le Cordon Bleu.',
+      'Pasó casi diez años escribiendo un libro de cocina francesa con dos amigas. Una editorial lo rechazó por ser demasiado largo.',
+      'Se publicó en 1961, cuando ella tenía 49 años. Después triunfó en televisión y cambió cómo cocinaba todo un país.',
+    ],
+    lesson: 'Empezar tarde es mucho mejor que no empezar.',
+    source: 'Smithsonian, National Museum of American History',
+  },
+  {
+    id: 'kroc',
+    emoji: '🍔',
+    name: 'Ray Kroc',
+    role: 'Empresario',
+    title: 'Vendía batidoras con 52 años',
+    story: [
+      'Durante décadas, Ray Kroc tocó muchos palos: vendió vasos de papel, tocó el piano y vendió máquinas para hacer batidos.',
+      'En 1954, con 52 años y diabetes, visitó un restaurante en California que le había comprado ocho máquinas. Era el de los hermanos McDonald.',
+      'Vio algo que nadie veía y se lanzó a expandirlo. Lo que vino después lo conoce todo el mundo.',
+    ],
+    lesson: 'Tu gran oportunidad puede llegar cuando menos lo esperas. Que te pille preparado.',
+    source: 'Autobiografía «Grinding It Out» (1977)',
+  },
+  {
+    id: 'weihenmayer',
+    emoji: '🏔️',
+    name: 'Erik Weihenmayer',
+    role: 'Alpinista',
+    title: 'Ciego en la cima del Everest',
+    story: [
+      'Erik Weihenmayer perdió la vista a los 13 años por una enfermedad. Al principio se negaba a usar bastón o a aprender braille.',
+      'Descubrió la escalada en un campamento para jóvenes ciegos y se enganchó. Aprendió a «leer» la roca con las manos y a seguir el sonido de una campanilla de su compañero.',
+      'En 2001 se convirtió en el primer ciego en llegar a la cima del Everest. Después completó las siete cumbres más altas de cada continente.',
+    ],
+    lesson: 'Tus límites están más lejos de lo que crees.',
+    source: 'Erik Weihenmayer, «Touch the Top of the World» (2001)',
+  },
+  {
+    id: 'spielberg',
+    emoji: '🎬',
+    name: 'Steven Spielberg',
+    role: 'Director de cine',
+    title: 'La escuela de cine lo rechazó',
+    story: [
+      'Steven Spielberg grabó sus primeras películas de niño con la cámara de su padre. Tenía dislexia, aunque no se lo diagnosticaron hasta adulto.',
+      'Quiso estudiar en la escuela de cine de la Universidad del Sur de California y lo rechazaron. Lo intentó más veces y tampoco entró.',
+      'Siguió rodando por su cuenta y acabó dirigiendo «Tiburón», «E.T.» o «La lista de Schindler». Terminó su carrera universitaria en 2002, con 55 años.',
+    ],
+    lesson: 'Si no te abren la puerta, construye la tuya.',
+    source: 'Entrevistas de Steven Spielberg; Universidad Estatal de California (2002)',
+  },
+  {
+    id: 'gates',
+    emoji: '💻',
+    name: 'Bill Gates y Paul Allen',
+    role: 'Fundadores de Microsoft',
+    title: 'Su primera empresa fracasó',
+    story: [
+      'Antes de Microsoft, Bill Gates y Paul Allen crearon de adolescentes Traf-O-Data, una empresa que analizaba datos de tráfico. No funcionó.',
+      'Gates ha contado que aquel fracaso les enseñó muchísimo sobre programar y sobre cómo se hace un producto.',
+      'En 1975 fundaron Microsoft usando lo que habían aprendido.',
+    ],
+    lesson: 'Un fracaso no es tiempo perdido si aprendes de él.',
+    source: 'Entrevistas de Bill Gates; Paul Allen, «Idea Man» (2011)',
+  },
+  {
+    id: 'mandela',
+    emoji: '✊',
+    name: 'Nelson Mandela',
+    role: 'Presidente de Sudáfrica',
+    title: '27 años en prisión',
+    story: [
+      'Nelson Mandela pasó 27 años en la cárcel por luchar contra el apartheid, gran parte de ellos en una celda diminuta en Robben Island.',
+      'Allí estudió, leyó y se preparó. Salió en 1990 sin buscar venganza.',
+      'En 1994 se convirtió en el primer presidente negro de Sudáfrica y ayudó a unir a un país dividido.',
+    ],
+    lesson: '«Siempre parece imposible hasta que se hace».',
+    source: 'Nelson Mandela Foundation; «El largo camino hacia la libertad» (1994)',
+  },
+  {
+    id: 'phelps',
+    emoji: '🏊',
+    name: 'Michael Phelps',
+    role: 'Nadador olímpico',
+    title: 'Le dijeron que nunca se concentraría',
+    story: [
+      'A Michael Phelps le diagnosticaron TDAH a los 9 años. Su madre ha contado que una profesora le dijo que su hijo nunca sería capaz de concentrarse en nada.',
+      'Encontró en la piscina el lugar donde canalizar toda esa energía. Entrenaba prácticamente todos los días del año.',
+      'Ganó 28 medallas olímpicas, 23 de ellas de oro. Nadie en la historia ha ganado tantas.',
+    ],
+    lesson: 'Lo que otros ven como un defecto puede ser tu superpoder bien enfocado.',
+    source: 'Entrevistas de Debbie y Michael Phelps; Comité Olímpico Internacional',
+  },
+  {
+    id: 'stanlee',
+    emoji: '🦸',
+    name: 'Stan Lee',
+    role: 'Creador de cómics',
+    title: 'A punto de dejarlo a los 38',
+    story: [
+      'Stan Lee llevaba unos veinte años escribiendo cómics que no le llenaban y pensaba en dejarlo.',
+      'Su mujer, Joan, le dijo que, ya que iba a dejarlo, escribiera por una vez el cómic que él quería escribir.',
+      'En 1961, con 38 años, creó junto a Jack Kirby «Los 4 Fantásticos». Después llegaron Spider-Man, los X-Men y buena parte del universo Marvel.',
+    ],
+    lesson: 'Haz lo que de verdad quieres hacer. Lo peor que puede pasar es que funcione.',
+    source: 'Stan Lee, «Excelsior!» (2002)',
+  },
+  {
+    id: 'jackma',
+    emoji: '🛒',
+    name: 'Jack Ma',
+    role: 'Fundador de Alibaba',
+    title: 'Rechazado una y otra vez',
+    story: [
+      'Jack Ma suspendió dos veces el examen de acceso a la universidad en China. Él mismo ha contado que de 24 personas que se presentaron a un trabajo en KFC, solo lo rechazaron a él.',
+      'Fue profesor de inglés con un sueldo muy bajo. En 1999 reunió a 17 amigos en su piso de Hangzhou para fundar Alibaba.',
+      'Durante años la empresa estuvo a punto de cerrar. Acabó convirtiéndose en una de las más grandes del mundo.',
+    ],
+    lesson: 'El rechazo es información, no un veredicto.',
+    source: 'Discursos y entrevistas de Jack Ma; historia oficial de Alibaba',
+  },
 ]
 
 /** Número de día absoluto (para que la historia cambie cada día y sea la misma todo el día). */
@@ -482,3 +721,45 @@ export function storyOfTheDay(day: DateKey): Story {
 }
 
 export const storyById = (id: string) => STORIES.find((s) => s.id === id)
+
+/* ---------- Verdades: lo que no te cuenta el scroll ---------- */
+
+export interface Truth {
+  id: string
+  emoji: string
+  title: string
+  text: string
+  source: string
+}
+
+export const TRUTHS: Truth[] = [
+  { id: 'semanas', emoji: '⏳', title: 'Tienes unas 4.000 semanas', text: 'Una vida de 80 años dura unas 4.000 semanas. Cada una que pasa ya no vuelve. ¿En qué quieres gastar la de esta semana?', source: 'Oliver Burkeman, «Cuatro mil semanas» (2021)' },
+  { id: 'anios', emoji: '📱', title: '3 horas al día son 6 años', text: 'Si pasas 3 horas al día con el móvil, en 50 años son más de 54.000 horas: más de 6 años enteros mirando una pantalla.', source: 'Cálculo: 3 h × 365 días × 50 años' },
+  { id: 'arrepentimiento', emoji: '🕯️', title: 'El arrepentimiento nº 1', text: 'Una enfermera de cuidados paliativos recogió lo que más lamentaban sus pacientes al final de su vida. Lo primero: «Ojalá hubiera tenido el valor de vivir la vida que quería, no la que otros esperaban de mí».', source: 'Bronnie Ware, «Los cinco mandamientos para tener una vida plena» (2011)' },
+  { id: 'uno', emoji: '📈', title: 'El poder del 1 %', text: 'Si mejoras un 1 % cada día durante un año, acabas siendo unas 37 veces mejor (1,01³⁶⁵ ≈ 37,8). No necesitas un cambio enorme: necesitas no parar.', source: 'James Clear, «Hábitos atómicos» (2018)' },
+  { id: 'seneca', emoji: '🏛️', title: 'No es que la vida sea corta', text: '«No tenemos poco tiempo, sino que perdemos mucho». Lo escribió Séneca hace casi 2.000 años, sin móviles. Imagina hoy.', source: 'Séneca, «Sobre la brevedad de la vida»' },
+  { id: 'harvard', emoji: '❤️', title: 'Lo que de verdad te hace feliz', text: 'El estudio sobre la felicidad más largo de la historia sigue a cientos de personas desde 1938. Su gran conclusión: las buenas relaciones nos hacen más felices y más sanos. No los likes: las personas.', source: 'Estudio de Harvard sobre el Desarrollo Adulto (Robert Waldinger)' },
+  { id: 'arena', emoji: '🏟️', title: 'El que está en la arena', text: '«No cuenta el crítico… El mérito es de quien está en la arena, con la cara manchada de polvo, sudor y sangre; de quien lo intenta». Deja de mirar la vida de otros y sal a la tuya.', source: 'Theodore Roosevelt, discurso en la Sorbona (1910)' },
+  { id: 'marco', emoji: '⚔️', title: 'Podrías irte hoy', text: '«Podrías dejar la vida ahora mismo. Que eso determine lo que haces, lo que dices y lo que piensas». No para asustarte: para que no lo dejes todo para mañana.', source: 'Marco Aurelio, «Meditaciones» (II, 11)' },
+  { id: 'algoritmo', emoji: '🎰', title: 'El scroll está diseñado para atraparte', text: 'El scroll infinito se inventó para que no encuentres un punto donde parar. Su propio creador ha dicho que se arrepiente. Tú decides cuándo parar.', source: 'Aza Raskin, creador del scroll infinito (BBC, 2018)' },
+  { id: 'empezar', emoji: '🚀', title: 'No tienes que ser genial para empezar', text: 'Pero tienes que empezar para llegar a ser genial. Lo que haces hoy, aunque sea pequeño, es lo que construye a la persona que serás.', source: 'Frase atribuida a Zig Ziglar' },
+]
+
+export type FeedCard = { kind: 'story'; story: Story } | { kind: 'truth'; truth: Truth }
+
+/**
+ * Feed infinito: empieza por la historia del día y sigue con las demás en orden,
+ * con una «verdad» cada 3 historias.
+ */
+export function buildFeed(day: DateKey, count: number): FeedCard[] {
+  const start = STORIES.indexOf(storyOfTheDay(day))
+  const t0 = ((dayNumber(day) % TRUTHS.length) + TRUTHS.length) % TRUTHS.length
+  const out: FeedCard[] = []
+  let si = 0
+  let ti = 0
+  while (out.length < count) {
+    out.push({ kind: 'story', story: STORIES[(start + si++) % STORIES.length] })
+    if (si % 3 === 0 && out.length < count) out.push({ kind: 'truth', truth: TRUTHS[(t0 + ti++) % TRUTHS.length] })
+  }
+  return out
+}

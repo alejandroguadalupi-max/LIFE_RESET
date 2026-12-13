@@ -38,6 +38,11 @@ export function useLifeReset(adapter: StorageAdapter = localStorageAdapter) {
     if (data.lastDay !== today) dispatch({ type: 'ROLLOVER', today })
   }, [today, data.lastDay])
 
+  // Cada día que abres la app cuenta para tu racha.
+  useEffect(() => {
+    dispatch({ type: 'VISIT', today })
+  }, [today])
+
   const actions = useMemo(() => {
     const t = todayKey
     return {
@@ -61,9 +66,11 @@ export function useLifeReset(adapter: StorageAdapter = localStorageAdapter) {
       deleteGoal: (id: string) => dispatch({ type: 'DELETE_GOAL', id }),
       toggleGoal: (id: string) => dispatch({ type: 'TOGGLE_GOAL', id, today: t() }),
 
-      addLifeGoal: (title: string, area: AreaId, deadline: DateKey | undefined, steps: string[]) =>
-        dispatch({ type: 'ADD_LIFE_GOAL', title, area, deadline, steps, today: t() }),
-      updateLifeGoal: (id: string, patch: Partial<Pick<LifeGoal, 'title' | 'area' | 'deadline'>>) => dispatch({ type: 'UPDATE_LIFE_GOAL', id, patch }),
+      addLifeGoal: (title: string, area: AreaId, deadline: DateKey | undefined, steps: string[], why?: string) =>
+        dispatch({ type: 'ADD_LIFE_GOAL', title, area, deadline, steps, why, today: t() }),
+      updateLifeGoal: (id: string, patch: Partial<Pick<LifeGoal, 'title' | 'area' | 'deadline' | 'why'>>) => dispatch({ type: 'UPDATE_LIFE_GOAL', id, patch }),
+      addGoalNote: (goalId: string, text: string) => dispatch({ type: 'ADD_GOAL_NOTE', goalId, text, today: t() }),
+      deleteGoalNote: (goalId: string, noteId: string) => dispatch({ type: 'DELETE_GOAL_NOTE', goalId, noteId }),
       deleteLifeGoal: (id: string) => dispatch({ type: 'DELETE_LIFE_GOAL', id }),
       toggleLifeGoal: (id: string) => dispatch({ type: 'TOGGLE_LIFE_GOAL', id, today: t() }),
       addStep: (goalId: string, text: string) => dispatch({ type: 'ADD_STEP', goalId, text }),
@@ -71,7 +78,7 @@ export function useLifeReset(adapter: StorageAdapter = localStorageAdapter) {
       deleteStep: (goalId: string, stepId: string) => dispatch({ type: 'DELETE_STEP', goalId, stepId }),
 
       setMood: (mood: Mood, day?: DateKey) => dispatch({ type: 'SET_MOOD', mood, day: day ?? t(), today: t() }),
-      setJournal: (day: DateKey, patch: { gratitude?: string[]; note?: string; title?: string }) => dispatch({ type: 'SET_JOURNAL', day, ...patch }),
+      setJournal: (day: DateKey, patch: { gratitude?: string[]; note?: string; title?: string }) => dispatch({ type: 'SET_JOURNAL', day, ...patch, today: t() }),
       setWater: (value: number) => dispatch({ type: 'SET_WATER', day: t(), value, today: t() }),
       addFocus: (minutes: number) => dispatch({ type: 'ADD_FOCUS', minutes, today: t() }),
 
@@ -94,8 +101,8 @@ export function useLifeReset(adapter: StorageAdapter = localStorageAdapter) {
       addMindful: (minutes: number) => dispatch({ type: 'ADD_MINDFUL', minutes, today: t() }),
       markBadges: (ids: string[]) => dispatch({ type: 'MARK_BADGES', ids }),
       addPhoto: (day: DateKey, photo: string) => dispatch({ type: 'ADD_PHOTO', day, photo, today: t() }),
-      removePhoto: (day: DateKey, photo: string) => dispatch({ type: 'REMOVE_PHOTO', day, photo }),
-      setCover: (day: DateKey, photo: string) => dispatch({ type: 'SET_COVER', day, photo }),
+      removePhoto: (day: DateKey, photo: string) => dispatch({ type: 'REMOVE_PHOTO', day, photo, today: t() }),
+      setCover: (day: DateKey, photo: string) => dispatch({ type: 'SET_COVER', day, photo, today: t() }),
       toggleNoSpend: (day?: DateKey) => dispatch({ type: 'TOGGLE_NO_SPEND', day: day ?? t(), today: t() }),
       addWish: (name: string, emoji: string, price: number, waitDays: number) => dispatch({ type: 'ADD_WISH', name, emoji, price, waitDays, today: t() }),
       decideWish: (id: string, status: Wish['status']) => dispatch({ type: 'DECIDE_WISH', id, status, today: t() }),

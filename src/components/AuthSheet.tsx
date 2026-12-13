@@ -49,13 +49,13 @@ export function AuthSheet({ open, initialMode = 'signup', onClose }: { open: boo
       if (mode === 'signin') {
         const err = await cloud.signIn(email, password)
         if (err) return setError(err)
-        toast({ emoji: '☁️', message: '¡Hola de nuevo! Tus datos se están sincronizando' })
+        toast({ emoji: '☁️', message: '¡Hola de nuevo!' })
         onClose()
       } else if (mode === 'signup') {
         const { error: err, needsConfirm } = await cloud.signUp(email, password)
         if (err) return setError(err)
         if (needsConfirm) return setSent('confirm')
-        toast({ emoji: '🎉', message: 'Cuenta creada. Tus datos ya están a salvo en la nube' })
+        toast({ emoji: '🎉', message: '¡Cuenta creada!' })
         onClose()
       } else {
         const err = await cloud.sendReset(email)
@@ -102,7 +102,7 @@ export function AuthSheet({ open, initialMode = 'signup', onClose }: { open: boo
         </div>
         <h2 className="mt-3 text-center text-[22px] font-extrabold tracking-tight text-ink">{TITLES[mode]}</h2>
         <p className="mx-auto mt-1 max-w-[18rem] text-center text-[13px] leading-relaxed text-muted">
-          {mode === 'signup' && 'Guarda tu progreso en la nube y úsalo en el móvil y en el ordenador.'}
+          {mode === 'signup' && 'Tu progreso, en el móvil y en el ordenador.'}
           {mode === 'signin' && 'Recupera tus hábitos, tu diario y tus metas en cualquier dispositivo.'}
           {mode === 'reset' && 'Te enviaremos un enlace para crear una contraseña nueva.'}
         </p>

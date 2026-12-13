@@ -1,22 +1,18 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CalendarHeart, Camera, CheckSquare, Compass, Leaf, PenLine, Plus } from 'lucide-react'
-import { MAX_GOALS } from '../lib/logic'
+import { useEffect, useState, type ReactNode } from 'react'
+import { CalendarHeart, Camera, CheckSquare, Target, Leaf, PenLine, Plus } from 'lucide-react'
 import type { TabId } from './layout/tabs'
-import { newBadges } from '../lib/achievements'
 import { useApp } from '../state/AppContext'
 import { HabitSheet } from '../views/habits/HabitSheet'
 import { EventSheet } from '../views/goals/EventSheet'
-import { useCelebrate } from './Confetti'
 import { Button, inputCls, Modal, useToast } from './ui'
 
-type Sheet = null | 'menu' | 'task' | 'goal' | 'habit' | 'event'
+type Sheet = null | 'menu' | 'task' | 'habit' | 'event'
 
 /** Botón flotante "+": apunta cualquier cosa en 2 toques, estés donde estés. */
 export function QuickAdd({ go }: { go: (t: TabId) => void }) {
-  const { data, actions } = useApp()
+  const { actions } = useApp()
   const toast = useToast()
   const [sheet, setSheet] = useState<Sheet>(null)
-  const goalsFull = data.goals.length >= MAX_GOALS
   const toDiary = () => {
     setSheet(null)
     go('diario')
@@ -26,7 +22,7 @@ export function QuickAdd({ go }: { go: (t: TabId) => void }) {
     { key: 'task', icon: <CheckSquare size={20} />, label: 'Tarea', color: 'bg-lilac text-lavender-dark', onClick: () => setSheet('task') },
     { key: 'diary', icon: <PenLine size={20} />, label: 'Escribir mi día', color: 'bg-rose-50 text-rose-500', onClick: toDiary },
     { key: 'photo', icon: <Camera size={20} />, label: 'Foto del día', color: 'bg-orange-50 text-orange-500', onClick: toDiary },
-    { key: 'goal', icon: <Compass size={20} />, label: 'Propósito semana', color: 'bg-lilac text-lavender-dark', onClick: () => setSheet('goal'), disabled: goalsFull },
+    { key: 'goal', icon: <Target size={20} />, label: 'Avance en una meta', color: 'bg-lilac text-lavender-dark', onClick: () => { setSheet(null); go('metas') } },
     { key: 'habit', icon: <Leaf size={20} />, label: 'Hábito', color: 'bg-mint-soft text-mint-dark', onClick: () => setSheet('habit') },
     { key: 'event', icon: <CalendarHeart size={20} />, label: 'Fecha', color: 'bg-orange-50 text-orange-500', onClick: () => setSheet('event') },
   ]
@@ -66,16 +62,6 @@ export function QuickAdd({ go }: { go: (t: TabId) => void }) {
         onSave={(text, important) => {
           actions.addTask(text, important)
           toast({ emoji: '✅', message: 'Tarea añadida a hoy' })
-        }}
-      />
-      <TextSheet
-        open={sheet === 'goal'}
-        title="Propósito de la semana"
-        placeholder="Esta semana quiero…"
-        onClose={() => setSheet(null)}
-        onSave={(text) => {
-          actions.addGoal(text)
-          toast({ emoji: '🎯', message: 'Propósito de la semana fijado. ¡A por ello!' })
         }}
       />
       <HabitSheet open={sheet === 'habit'} onClose={() => setSheet(null)} />
@@ -130,34 +116,4 @@ function TextSheet({
       </form>
     </Modal>
   )
-}
-
-/** Celebra cada logro nuevo (una sola vez). */
-export function BadgeWatcher() {
-  const { data, today, actions } = useApp()
-  const celebrate = useCelebrate()
-  const toast = useToast()
-  const first = useRef(true)
-
-  useEffect(() => {
-    if (!data.onboarded) return
-    const t = window.setTimeout(() => {
-      const fresh = newBadges(data, today)
-      if (!fresh.length) {
-        first.current = false
-        return
-      }
-      actions.markBadges(fresh.map((b) => b.id))
-      // Al abrir la app con logros antiguos sin celebrar, un solo aviso; después, uno por logro.
-      if (first.current && fresh.length > 1) toast({ emoji: '🏅', message: `Has desbloqueado ${fresh.length} logros. Míralos en la pestaña Tú` })
-      else {
-        celebrate()
-        toast({ emoji: fresh[0].emoji, message: `¡Logro desbloqueado! ${fresh[0].title}` })
-      }
-      first.current = false
-    }, 700)
-    return () => window.clearTimeout(t)
-  }, [data, today, actions, celebrate, toast])
-
-  return null
 }

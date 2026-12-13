@@ -51,6 +51,7 @@ export function createInitialData(today: DateKey): AppData {
     social: {},
     urges: {},
     stories: {},
+    visits: { [today]: 1 },
   }
 }
 
@@ -73,6 +74,7 @@ export function rollover(data: AppData, today: DateKey): AppData {
   return {
     ...data,
     lastDay: today,
+    visits: data.visits[today] ? data.visits : { ...data.visits, [today]: 1 },
     tasks: data.tasks.filter((t) => !t.done || t.completedOn === today),
     goals: data.goalsWeek === week ? data.goals : [],
     goalsWeek: week,
@@ -96,6 +98,7 @@ const mapById = <T extends { id: string }>(arr: T[], id: string, fn: (x: T) => T
 
 export type Action =
   | { type: 'ROLLOVER'; today: DateKey }
+  | { type: 'VISIT'; today: DateKey }
   // Propósitos, eventos, bienestar, logros
   | { type: 'ADD_INTENTION'; text: string; today: DateKey }
   | { type: 'TOGGLE_INTENTION'; id: string; today: DateKey }
@@ -107,8 +110,8 @@ export type Action =
   | { type: 'ADD_MINDFUL'; minutes: number; today: DateKey }
   | { type: 'MARK_BADGES'; ids: string[] }
   | { type: 'ADD_PHOTO'; day: DateKey; photo: string; today: DateKey }
-  | { type: 'REMOVE_PHOTO'; day: DateKey; photo: string }
-  | { type: 'SET_COVER'; day: DateKey; photo: string }
+  | { type: 'REMOVE_PHOTO'; day: DateKey; photo: string; today: DateKey }
+  | { type: 'SET_COVER'; day: DateKey; photo: string; today: DateKey }
   | { type: 'TOGGLE_NO_SPEND'; day: DateKey; today: DateKey }
   | { type: 'SET_SOCIAL'; day: DateKey; minutes: number | null; today: DateKey }
   | { type: 'ADD_URGE'; today: DateKey }
@@ -136,8 +139,10 @@ export type Action =
   | { type: 'DELETE_GOAL'; id: string }
   | { type: 'TOGGLE_GOAL'; id: string; today: DateKey }
   // Metas de vida
-  | { type: 'ADD_LIFE_GOAL'; title: string; area: AreaId; deadline?: DateKey; steps: string[]; today: DateKey }
-  | { type: 'UPDATE_LIFE_GOAL'; id: string; patch: Partial<Pick<LifeGoal, 'title' | 'area' | 'deadline'>> }
+  | { type: 'ADD_LIFE_GOAL'; title: string; area: AreaId; deadline?: DateKey; steps: string[]; why?: string; today: DateKey }
+  | { type: 'UPDATE_LIFE_GOAL'; id: string; patch: Partial<Pick<LifeGoal, 'title' | 'area' | 'deadline' | 'why'>> }
+  | { type: 'ADD_GOAL_NOTE'; goalId: string; text: string; today: DateKey }
+  | { type: 'DELETE_GOAL_NOTE'; goalId: string; noteId: string }
   | { type: 'DELETE_LIFE_GOAL'; id: string }
   | { type: 'TOGGLE_LIFE_GOAL'; id: string; today: DateKey }
   | { type: 'ADD_STEP'; goalId: string; text: string }
@@ -145,7 +150,7 @@ export type Action =
   | { type: 'DELETE_STEP'; goalId: string; stepId: string }
   // Bienestar
   | { type: 'SET_MOOD'; day: DateKey; mood: Mood; today: DateKey }
-  | { type: 'SET_JOURNAL'; day: DateKey; gratitude?: string[]; note?: string; title?: string }
+  | { type: 'SET_JOURNAL'; day: DateKey; gratitude?: string[]; note?: string; title?: string; today: DateKey }
   | { type: 'SET_WATER'; day: DateKey; value: number; today: DateKey }
   | { type: 'ADD_FOCUS'; minutes: number; today: DateKey }
   // Finanzas
@@ -166,6 +171,8 @@ export function reducer(state: AppData, action: Action): AppData {
   switch (action.type) {
     case 'ROLLOVER':
       return state
+    case 'VISIT':
+      return state.visits[action.today] ? state : { ...state, visits: { ...state.visits, [action.today]: 1 } }
 
     /* ----- Propósitos del día ----- */
     case 'ADD_INTENTION': {
@@ -228,8 +235,9 @@ export function reducer(state: AppData, action: Action): AppData {
         activity: bump(state.activity, action.today, 1),
       }
     }
+    // El diario solo se escribe el mismo día: cuando el día pasa, queda guardado para siempre.
     case 'ADD_PHOTO': {
-      if (action.day > action.today) return state
+      if (action.day !== action.today) return state
       const entry = state.journal[action.day] ?? emptyEntry()
       if (entry.photos.includes(action.photo) || entry.photos.length >= MAX_PHOTOS) return state
       const next = { ...entry, photos: [...entry.photos, action.photo] }
@@ -237,12 +245,14 @@ export function reducer(state: AppData, action: Action): AppData {
       return { ...state, journal: { ...state.journal, [action.day]: next }, activity: first ? bump(state.activity, action.day, 1) : state.activity }
     }
     case 'REMOVE_PHOTO': {
+      if (action.day !== action.today) return state
       const entry = state.journal[action.day]
       if (!entry?.photos.includes(action.photo)) return state
       const photos = entry.photos.filter((p) => p !== action.photo)
       return { ...state, journal: { ...state.journal, [action.day]: { ...entry, photos } }, activity: photos.length ? state.activity : bump(state.activity, action.day, -1) }
     }
     case 'SET_COVER': {
+      if (action.day !== action.today) return state
       const entry = state.journal[action.day]
       if (!entry?.photos.includes(action.photo)) return state
       return { ...state, journal: { ...state.journal, [action.day]: { ...entry, photos: [action.photo, ...entry.photos.filter((p) => p !== action.photo)] } } }
@@ -411,7 +421,8 @@ export function reducer(state: AppData, action: Action): AppData {
       const title = clean(action.title, 80)
       if (!title) return state
       const steps = action.steps.map((s) => clean(s, 80)).filter(Boolean).map((text) => ({ id: uid(), text, done: false }))
-      const goal: LifeGoal = { id: uid(), title, area: action.area, deadline: action.deadline || undefined, steps, done: false, createdOn: action.today }
+      const why = action.why ? action.why.trim().slice(0, 200) : ''
+      const goal: LifeGoal = { id: uid(), title, why: why || undefined, area: action.area, deadline: action.deadline || undefined, steps, notes: [], done: false, createdOn: action.today }
       return { ...state, lifeGoals: [goal, ...state.lifeGoals] }
     }
     case 'UPDATE_LIFE_GOAL': {
@@ -425,8 +436,28 @@ export function reducer(state: AppData, action: Action): AppData {
           ...(title ? { title } : {}),
           ...(p.area ? { area: p.area } : {}),
           ...('deadline' in p ? { deadline: p.deadline || undefined } : {}),
+          ...('why' in p ? { why: p.why?.trim().slice(0, 200) || undefined } : {}),
         })),
       }
+    }
+    case 'ADD_GOAL_NOTE': {
+      const text = action.text.trim().slice(0, 1000)
+      const goal = state.lifeGoals.find((g) => g.id === action.goalId)
+      if (!text || !goal) return state
+      const first = !goal.notes.some((n) => n.day === action.today)
+      return {
+        ...state,
+        lifeGoals: mapById(state.lifeGoals, goal.id, (g) => ({ ...g, notes: [{ id: uid(), day: action.today, text }, ...g.notes] })),
+        activity: first ? bump(state.activity, action.today, 1) : state.activity,
+      }
+    }
+    case 'DELETE_GOAL_NOTE': {
+      const goal = state.lifeGoals.find((g) => g.id === action.goalId)
+      const note = goal?.notes.find((n) => n.id === action.noteId)
+      if (!goal || !note) return state
+      const notes = goal.notes.filter((n) => n.id !== note.id)
+      const last = !notes.some((n) => n.day === note.day)
+      return { ...state, lifeGoals: mapById(state.lifeGoals, goal.id, (g) => ({ ...g, notes })), activity: last ? bump(state.activity, note.day, -1) : state.activity }
     }
     case 'DELETE_LIFE_GOAL':
       return { ...state, lifeGoals: state.lifeGoals.filter((g) => g.id !== action.id) }
@@ -461,7 +492,7 @@ export function reducer(state: AppData, action: Action): AppData {
 
     /* ----- Bienestar ----- */
     case 'SET_MOOD': {
-      if (action.day > action.today) return state
+      if (action.day !== action.today) return state
       const entry = state.journal[action.day] ?? emptyEntry()
       return {
         ...state,
@@ -470,6 +501,7 @@ export function reducer(state: AppData, action: Action): AppData {
       }
     }
     case 'SET_JOURNAL': {
+      if (action.day !== action.today) return state
       const entry = state.journal[action.day] ?? emptyEntry()
       const next = {
         ...entry,
@@ -628,6 +660,16 @@ export function normalize(raw: unknown): AppData | null {
         steps: arr(g.steps)
           .filter((s) => okId(s) && typeof s.text === 'string')
           .map((s) => ({ id: s.id, text: s.text, done: s.done === true, completedOn: optStr(s.completedOn) })),
+        notes: Array.isArray(g.notes)
+          ? arr(g.notes)
+              .filter((n) => okId(n) && typeof n.text === 'string' && typeof n.day === 'string')
+              .map((n) => ({ id: n.id, day: n.day, text: n.text }))
+          : // Metas antiguas: los pasos cumplidos pasan a ser avances.
+            arr(g.steps)
+              .filter((s) => okId(s) && s.done === true && typeof s.text === 'string')
+              .map((s) => ({ id: s.id, day: str(s.completedOn, str(g.createdOn, lastDay)), text: `✓ ${s.text}` }))
+              .sort((a, b) => (a.day < b.day ? 1 : -1)),
+        why: optStr(g.why),
         done: g.done === true,
         completedOn: optStr(g.completedOn),
         createdOn: str(g.createdOn, lastDay),
@@ -682,5 +724,7 @@ export function normalize(raw: unknown): AppData | null {
     social: obj(d.social),
     urges: obj(d.urges),
     stories: Object.fromEntries(Object.entries(obj(d.stories)).filter(([, v]) => typeof v === 'string')) as Record<DateKey, string>,
+    // Datos de antes de contar visitas: cada día con actividad cuenta como día en que entraste.
+    visits: d.visits && typeof d.visits === 'object' ? obj(d.visits) : Object.fromEntries(Object.entries(obj(d.activity)).filter(([, n]) => Number(n) > 0).map(([k]) => [k, 1])),
   }
 }

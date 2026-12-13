@@ -4,7 +4,7 @@ import { TabBar, TopBar } from './components/layout/Navigation'
 import { isTab, type TabId } from './components/layout/tabs'
 import { AuthSheet, NewPasswordSheet, type AuthMode } from './components/AuthSheet'
 import { SettingsSheet } from './components/SettingsSheet'
-import { BadgeWatcher, QuickAdd } from './components/QuickAdd'
+import { QuickAdd } from './components/QuickAdd'
 import { ThemeManager } from './components/ThemeManager'
 import { EventsPopup } from './components/EventsPopup'
 import { useToast } from './components/ui'
@@ -48,10 +48,10 @@ export default function App() {
 
   return (
     <div className="min-h-dvh bg-cream">
-      <main className="mx-auto max-w-5xl px-4 pb-32 sm:px-8 md:pb-16">
-        <TopBar tab={tab} onTab={go} onSettings={() => setSettings(true)} onAuth={setAuth} />
+      <main className={`mx-auto max-w-5xl px-4 sm:px-8 md:pb-16 ${tab === 'dopamina' ? 'pb-24' : 'pb-32'}`}>
+        <TopBar tab={tab} onTab={go} onSettings={() => setSettings(true)} />
         <div key={tab} className="pt-3">
-          {tab === 'hoy' && <TodayView go={go} onAuth={setAuth} />}
+          {tab === 'hoy' && <TodayView go={go} />}
           {tab === 'habitos' && <HabitsView />}
           {tab === 'dopamina' && <DopamineView />}
           {tab === 'diario' && <DiaryView />}
@@ -62,9 +62,8 @@ export default function App() {
       <TabBar tab={tab} onTab={go} />
       <PerfectDayWatcher />
       <ThemeManager />
-      {data.onboarded && <QuickAdd go={go} />}
+      {data.onboarded && tab !== 'dopamina' && <QuickAdd go={go} />}
       <EventsPopup />
-      <BadgeWatcher />
       <SettingsSheet open={settings} onClose={() => setSettings(false)} onAuth={setAuth} />
       {!data.onboarded && !auth && !cloud.loading && <Welcome onAuth={setAuth} />}
       <AuthSheet open={!!auth} initialMode={auth ?? 'signup'} onClose={() => setAuth(null)} />

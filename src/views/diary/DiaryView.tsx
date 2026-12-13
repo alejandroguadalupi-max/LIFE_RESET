@@ -23,13 +23,12 @@ import { Card, PageTitle } from '../../components/Card'
 import { MoodPicker } from '../../components/MoodPicker'
 import { Button, inputCls, Modal, Segmented, useConfirm, useToast } from '../../components/ui'
 import { MOODS } from '../../lib/areas'
-import { addDays, addMonths, daysInMonth, dow, formatDay, formatMonth, fromKey, monthOf, WEEKDAY_LETTERS } from '../../lib/date'
+import { addMonths, daysInMonth, dow, formatDay, formatMonth, fromKey, monthOf, WEEKDAY_LETTERS } from '../../lib/date'
 import { daySummary, hasEntry, hasWriting, memories, searchJournal, writingStreak, writtenDays, type DaySummary } from '../../lib/daylog'
 import { MAX_PHOTOS } from '../../lib/logic'
 import { compressImage, deletePhoto, newPhotoId, savePhoto, usePhoto } from '../../lib/photos'
 import type { DateKey } from '../../lib/types'
 import { useApp } from '../../state/AppContext'
-import { fmtMin } from '../dopamine/DopamineView'
 
 const PROMPTS = [
   '¿Qué ha sido lo mejor de hoy?',
@@ -47,41 +46,38 @@ const PROMPTS = [
   'Cuéntale a tu yo del futuro cómo fue tu día…',
 ]
 
-type DiaryTab = 'write' | 'story' | 'photos'
+type DiaryTab = 'write' | 'story'
 type Viewer = { photos: string[]; index: number; day?: DateKey; editable?: boolean } | null
 
 export function DiaryView() {
-  const { today } = useApp()
   const [tab, setTab] = useState<DiaryTab>('write')
-  const [day, setDay] = useState<DateKey>(today)
   const [detail, setDetail] = useState<DateKey | null>(null)
-
-  const openToEdit = (d: DateKey) => {
-    setDetail(null)
-    setDay(d)
-    setTab('write')
-    window.scrollTo({ top: 0, behavior: 'smooth' })
-  }
 
   return (
     <>
-      <PageTitle title="Diario" subtitle="Tu vida, día a día. Para recordarla siempre." />
+      <PageTitle title="Diario" subtitle="Lo que escribes hoy queda guardado para siempre." />
       <DiaryStats />
       <div className="mb-4 max-w-md">
         <Segmented
           value={tab}
           onChange={setTab}
           options={[
-            { value: 'write', label: <><PenLine size={15} /> Escribir</> },
+            { value: 'write', label: <><PenLine size={15} /> Hoy</> },
             { value: 'story', label: <><BookOpen size={15} /> Tu historia</> },
-            { value: 'photos', label: <><Images size={15} /> Fotos</> },
           ]}
         />
       </div>
-      {tab === 'write' && <DayEditor day={day} setDay={setDay} onOpenDay={setDetail} />}
+      {tab === 'write' && <DayEditor onOpenDay={setDetail} />}
       {tab === 'story' && <StoryTab onOpen={setDetail} />}
-      {tab === 'photos' && <PhotoGrid onOpenDay={setDetail} />}
-      <DayDetailSheet day={detail} onClose={() => setDetail(null)} onEdit={openToEdit} />
+      <DayDetailSheet
+        day={detail}
+        onClose={() => setDetail(null)}
+        onEdit={() => {
+          setDetail(null)
+          setTab('write')
+          window.scrollTo({ top: 0, behavior: 'smooth' })
+        }}
+      />
     </>
   )
 }
@@ -116,8 +112,10 @@ function DiaryStats() {
 
 type Patch = { note?: string; gratitude?: string[]; title?: string }
 
-function DayEditor({ day, setDay, onOpenDay }: { day: DateKey; setDay: (d: DateKey) => void; onOpenDay: (d: DateKey) => void }) {
-  const { data, today, actions } = useApp()
+/** Solo se escribe el día de hoy: cuando el día pasa, su página queda guardada tal cual. */
+function DayEditor({ onOpenDay }: { onOpenDay: (d: DateKey) => void }) {
+  const { data, today: day, actions } = useApp()
+  const today = day
   const entry = data.journal[day]
   const [title, setTitle] = useState(entry?.title ?? '')
   const [note, setNote] = useState(entry?.note ?? '')
@@ -154,11 +152,6 @@ function DayEditor({ day, setDay, onOpenDay }: { day: DateKey; setDay: (d: DateK
   }
   useEffect(() => flush, [day]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const go = (n: number) => {
-    const next = addDays(day, n)
-    if (next <= today) setDay(next)
-  }
-
   const answerPrompt = () => {
     const next = note.trim() ? `${note.replace(/\s+$/, '')}\n\n${prompt}\n` : `${prompt}\n`
     setNote(next)
@@ -174,23 +167,9 @@ function DayEditor({ day, setDay, onOpenDay }: { day: DateKey; setDay: (d: DateK
   return (
     <div className="grid gap-4 lg:grid-cols-[1.25fr_1fr] lg:items-start">
       <div className="space-y-4">
-        <div className="flex items-center justify-between">
-          <button onClick={() => go(-1)} aria-label="Día anterior" className="grid h-10 w-10 place-items-center rounded-full bg-surface text-ink shadow-sm transition hover:bg-lilac/60">
-            <ChevronLeft size={18} />
-          </button>
-          <div className="text-center">
-            <p className="text-[17px] font-extrabold text-ink">{formatDay(day, today)}</p>
-            {day !== today ? (
-              <button onClick={() => setDay(today)} className="text-[12px] font-semibold text-lavender-dark">
-                Volver a hoy
-              </button>
-            ) : (
-              <p className="text-[12px] text-muted">{fromKey(day).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' })}</p>
-            )}
-          </div>
-          <button onClick={() => go(1)} disabled={day >= today} aria-label="Día siguiente" className="grid h-10 w-10 place-items-center rounded-full bg-surface text-ink shadow-sm transition hover:bg-lilac/60 disabled:opacity-30">
-            <ChevronRight size={18} />
-          </button>
+        <div className="text-center">
+          <p className="text-[17px] font-extrabold text-ink">Hoy</p>
+          <p className="text-[12px] text-muted">{fromKey(day).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</p>
         </div>
 
         <Card>
@@ -265,10 +244,12 @@ function DayEditor({ day, setDay, onOpenDay }: { day: DateKey; setDay: (d: DateK
       </div>
 
       <div className="space-y-4">
+        <div className="rounded-[22px] bg-lilac/50 p-4 text-[13px] leading-relaxed text-ink/80">
+          🔒 <b className="text-ink">Tu página de hoy se cierra a medianoche.</b> Puedes escribir y cambiar lo que quieras hasta entonces; después queda guardada para siempre en «Tu historia».
+        </div>
         {mems.map((m) => (
           <MemoryCard key={m.day} day={m.day} label={m.label} onOpen={() => onOpenDay(m.day)} />
         ))}
-        <DaySummaryCard s={daySummary(data, day)} />
       </div>
     </div>
   )
@@ -499,9 +480,6 @@ function ViewerImage({ id }: { id: string }) {
 
 function DaySummaryCard({ s }: { s: DaySummary }) {
   const facts = [
-    s.social !== undefined && `📱 ${s.social === 0 ? 'Nada de redes' : `${fmtMin(s.social)} en redes`}`,
-    s.urges > 0 && `🧠 ${s.urges} ${s.urges === 1 ? 'impulso vencido' : 'impulsos vencidos'}`,
-    s.noSpend && '🧘 Sin gastos',
   ].filter(Boolean) as string[]
   const empty = s.habitsDue === 0 && s.tasksDone.length === 0 && facts.length === 0
   return (
@@ -770,58 +748,9 @@ function DayRow({ s, onOpen }: { s: DaySummary; onOpen: () => void }) {
   )
 }
 
-/* ---------- Fotos ---------- */
-
-function PhotoGrid({ onOpenDay }: { onOpenDay: (d: DateKey) => void }) {
-  const { data, today } = useApp()
-  const [viewer, setViewer] = useState<Viewer>(null)
-  const days = Object.keys(data.journal)
-    .filter((d) => data.journal[d].photos.length > 0)
-    .sort((a, b) => (a < b ? 1 : -1))
-  const all = days.flatMap((d) => data.journal[d].photos.map((id) => ({ id, day: d })))
-  if (!all.length) {
-    return (
-      <Card>
-        <div className="py-6 text-center">
-          <p className="text-3xl">📸</p>
-          <p className="mt-2 text-[15px] font-bold text-ink">Tu álbum está vacío</p>
-          <p className="mt-1 text-[13px] text-muted">Añade fotos a tus días desde “Escribir” y aquí verás tu vida en imágenes.</p>
-        </div>
-      </Card>
-    )
-  }
-  const byMonth = new Map<string, { id: string; day: DateKey; i: number }[]>()
-  all.forEach((p, i) => {
-    const m = monthOf(p.day)
-    byMonth.set(m, [...(byMonth.get(m) ?? []), { ...p, i }])
-  })
-  return (
-    <div className="space-y-5">
-      {[...byMonth.entries()].map(([m, items]) => (
-        <section key={m}>
-          <p className="mb-2 px-1 text-[12px] font-bold uppercase tracking-[0.14em] text-muted">
-            {formatMonth(m)} · {items.length}
-          </p>
-          <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-6">
-            {items.map((p) => (
-              <button key={p.id} onClick={() => setViewer({ photos: all.map((x) => x.id), index: p.i })} className="relative aspect-square overflow-hidden rounded-2xl bg-cream">
-                <Photo id={p.id} small className="transition hover:scale-105" />
-                <span className="absolute bottom-1.5 left-1.5 rounded-full bg-black/50 px-2 py-0.5 text-[11px] font-bold text-white backdrop-blur">
-                  {p.day === today ? 'Hoy' : `${fromKey(p.day).getDate()} ${new Intl.DateTimeFormat('es-ES', { month: 'short' }).format(fromKey(p.day)).replace('.', '')}`}
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
-      ))}
-      <PhotoViewer viewer={viewer} onClose={() => setViewer(null)} onOpenDay={onOpenDay} />
-    </div>
-  )
-}
-
 /* ---------- Detalle de un día ---------- */
 
-function DayDetailSheet({ day, onClose, onEdit }: { day: DateKey | null; onClose: () => void; onEdit: (d: DateKey) => void }) {
+function DayDetailSheet({ day, onClose, onEdit }: { day: DateKey | null; onClose: () => void; onEdit: () => void }) {
   const { data, today } = useApp()
   const [viewer, setViewer] = useState<Viewer>(null)
   const s = day ? daySummary(data, day) : null
@@ -863,9 +792,13 @@ function DayDetailSheet({ day, onClose, onEdit }: { day: DateKey | null; onClose
             </div>
           )}
           <DaySummaryCard s={s} />
-          <Button variant="ghost" className="w-full" onClick={() => onEdit(s.day)}>
-            <PenLine size={16} /> Editar este día
-          </Button>
+          {s.day === today ? (
+            <Button variant="ghost" className="w-full" onClick={onEdit}>
+              <PenLine size={16} /> Seguir escribiendo hoy
+            </Button>
+          ) : (
+            <p className="text-center text-[12px] text-muted">🔒 Página guardada para siempre</p>
+          )}
         </div>
       )}
       <PhotoViewer viewer={viewer} onClose={() => setViewer(null)} />

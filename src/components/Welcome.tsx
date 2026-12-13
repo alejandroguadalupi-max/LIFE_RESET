@@ -72,14 +72,13 @@ export function Welcome({ onAuth }: { onAuth: (m: AuthMode) => void }) {
                 Inicia sesión
               </button>
             </p>
-            <p className="mt-2 text-center text-[11px] text-muted">Con cuenta, todo se guarda solo en la nube y lo tienes en el móvil y en el ordenador.</p>
           </>
         ) : (
           <>
           <Button type="submit" className="mt-5 w-full">
             Empezar mi reset <ArrowRight size={17} />
           </Button>
-          <p className="mt-3 text-center text-[11px] text-muted">Sin cuentas. Te dejamos unos hábitos de ejemplo para empezar. Tus datos se quedan en este dispositivo.</p>
+          <p className="mt-3 text-center text-[11px] text-muted">Te dejamos unos hábitos de ejemplo para empezar.</p>
           </>
         )}
       </form>

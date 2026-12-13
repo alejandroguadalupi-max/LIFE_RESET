@@ -1,38 +1,32 @@
 import { useState } from 'react'
-import { CalendarHeart, PiggyBank, Target } from 'lucide-react'
+import { CalendarHeart, Target } from 'lucide-react'
 import { PageTitle } from '../../components/Card'
 import { Segmented } from '../../components/ui'
-import { MoneyPanel } from '../finance/MoneyPanel'
 import { EventsPanel } from './EventsPanel'
-import { GoalsView } from './GoalsView'
+import { GoalsPanel } from './GoalsPanel'
 
-export type MetasSection = 'goals' | 'money' | 'dates'
+type Section = 'goals' | 'dates'
 
-/** Metas: propósitos y metas de vida · dinero · fechas importantes. */
-export function MetasView({ initial = 'goals' }: { initial?: MetasSection }) {
-  const [section, setSection] = useState<MetasSection>(initial)
-  const header = (
-    <div className="mb-4 max-w-md">
-      <Segmented
-        value={section}
-        onChange={setSection}
-        options={[
-          { value: 'goals', label: <><Target size={15} /> Propósitos</> },
-          { value: 'money', label: <><PiggyBank size={15} /> Dinero</> },
-          { value: 'dates', label: <><CalendarHeart size={15} /> Fechas</> },
-        ]}
-      />
-    </div>
-  )
-  if (section === 'goals') return <GoalsView header={header} />
+/** Metas: lo que quieres conseguir (y qué haces para acercarte) · fechas importantes. */
+export function MetasView() {
+  const [section, setSection] = useState<Section>('goals')
   return (
     <>
       <PageTitle
-        title={section === 'money' ? 'Dinero' : 'Fechas'}
-        subtitle={section === 'money' ? 'Ahorra para lo que te ilusiona y frena los caprichos.' : 'Lo que viene. Te avisaremos cuando falte una semana.'}
+        title={section === 'goals' ? 'Metas' : 'Fechas'}
+        subtitle={section === 'goals' ? 'Lo que quieres conseguir y lo que haces cada día para lograrlo.' : 'Lo que viene. Te avisaremos cuando falten 5 días.'}
       />
-      {header}
-      {section === 'money' ? <MoneyPanel /> : <EventsPanel />}
+      <div className="mb-4 max-w-md">
+        <Segmented
+          value={section}
+          onChange={setSection}
+          options={[
+            { value: 'goals', label: <><Target size={15} /> Mis metas</> },
+            { value: 'dates', label: <><CalendarHeart size={15} /> Fechas</> },
+          ]}
+        />
+      </div>
+      {section === 'goals' ? <GoalsPanel /> : <EventsPanel />}
     </>
   )
 }

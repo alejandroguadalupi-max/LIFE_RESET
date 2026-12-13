@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Monitor, Moon, RotateCcw, Sun } from 'lucide-react'
+import { Check, Download, Monitor, Moon, Sun } from 'lucide-react'
 import type { Accent, Theme } from '../lib/types'
 import { useApp } from '../state/AppContext'
-import { useCloud } from '../state/CloudContext'
+import { useInstall } from '../lib/install'
 import { AccountSection } from './AccountSection'
 import type { AuthMode } from './AuthSheet'
 import { Logo } from './Logo'
-import { inputCls, Label, Modal, Segmented, useConfirm } from './ui'
+import { inputCls, Label, Modal, Segmented, useToast } from './ui'
 
 const ACCENT_SWATCH: { id: Accent; label: string; color: string }[] = [
   { id: 'lavanda', label: 'Lavanda', color: '#a78bfa' },
@@ -19,9 +19,6 @@ const ACCENT_SWATCH: { id: Accent; label: string; color: string }[] = [
 
 export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClose: () => void; onAuth: (m: AuthMode) => void }) {
   const { data, actions } = useApp()
-  const cloud = useCloud()
-  const signedIn = !!cloud.user
-  const confirm = useConfirm()
   const s = data.settings
   const [name, setName] = useState(s.userName)
 
@@ -29,23 +26,6 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
     if (!open) return
     setName(s.userName)
   }, [open, s.userName])
-
-  const reset = async () => {
-    const ok = await confirm({
-      title: '¿Restablecer todos los datos?',
-      message: signedIn
-        ? 'Se borrarán hábitos, tareas, metas, diario, fotos, dinero e historial, aquí y en tu cuenta. No se puede deshacer.'
-        : 'Se borrarán hábitos, tareas, metas, diario, fotos, dinero e historial de este dispositivo. No se puede deshacer.',
-      confirmLabel: 'Borrar todo',
-      danger: true,
-    })
-    if (ok) {
-      actions.resetAll()
-      onClose()
-    }
-  }
-
-  const rowCls = 'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-[14px] font-semibold text-ink transition hover:bg-cream'
 
   return (
     <Modal open={open} onClose={onClose} title="Ajustes">
@@ -95,18 +75,54 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
       />
       </div>
 
-      <button className={`${rowCls} mt-5 text-rose-500 hover:bg-rose-50`} onClick={reset}>
-        <RotateCcw size={18} /> Restablecer todos los datos
-      </button>
-
-      <div className="mt-5 rounded-2xl bg-lilac/50 p-4 text-[12px] leading-relaxed text-ink/80">
-        <b className="text-ink">📲 Tenla siempre a mano:</b> en iPhone, toca Compartir → “Añadir a pantalla de inicio”. En Android, menú ⋮ → “Añadir a pantalla de inicio”.
-      </div>
+      <InstallCard />
 
       <div className="mt-6 flex flex-col items-center gap-2">
         <Logo height={34} />
         <p className="text-[12px] font-semibold text-muted">Your life, one reset at a time.</p>
       </div>
     </Modal>
+  )
+}
+
+const HOW: Record<'ios' | 'android' | 'desktop', string[]> = {
+  ios: ['Abre esta web en Safari', 'Toca el botón Compartir (el cuadrado con la flecha ↑)', 'Elige “Añadir a pantalla de inicio”'],
+  android: ['Toca el menú ⋮ de arriba a la derecha', 'Elige “Instalar app” o “Añadir a pantalla de inicio”'],
+  desktop: ['En Chrome o Edge, pulsa el icono de instalar en la barra de direcciones (⊕)', 'O menú ⋮ → “Instalar LIFE RESET”'],
+}
+
+function InstallCard() {
+  const inst = useInstall()
+  const toast = useToast()
+  const [help, setHelp] = useState(false)
+
+  if (inst.installed) {
+    return (
+      <div className="mt-6 flex items-center gap-3 rounded-2xl bg-lilac/50 p-4 text-[13px] font-semibold text-ink">
+        <Check size={18} /> Ya la tienes en tu pantalla de inicio
+      </div>
+    )
+  }
+
+  const onClick = async () => {
+    if (inst.canPrompt) {
+      if (await inst.prompt()) toast({ message: '¡Lista! Ya la tienes en tu pantalla de inicio', emoji: '📲' })
+    } else setHelp((h) => !h)
+  }
+
+  return (
+    <div className="mt-6">
+      <button
+        onClick={onClick}
+        className="flex w-full items-center justify-center gap-2 rounded-2xl bg-ink px-4 py-3.5 text-[14px] font-bold text-cream transition active:scale-[0.98]"
+      >
+        <Download size={18} /> Añadir a la pantalla de inicio
+      </button>
+      {help && (
+        <ol className="mt-3 list-decimal space-y-1 rounded-2xl bg-lilac/50 py-3 pl-9 pr-4 text-[12.5px] leading-relaxed text-ink/85">
+          {HOW[inst.platform].map((t) => <li key={t}>{t}</li>)}
+        </ol>
+      )}
+    </div>
   )
 }
