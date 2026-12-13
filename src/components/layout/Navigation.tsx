@@ -1,0 +1,61 @@
+import { Settings } from 'lucide-react'
+import { Logo } from '../Logo'
+import { TABS, type TabId } from './tabs'
+
+/** Barra superior: logo, pestañas (en pantallas grandes) y ajustes. */
+export function TopBar({ tab, onTab, onSettings }: { tab: TabId; onTab: (t: TabId) => void; onSettings: () => void }) {
+  return (
+    <div className="sticky top-0 z-30 -mx-4 bg-cream/80 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] backdrop-blur-xl sm:-mx-8 sm:px-8 sm:pt-5">
+      <div className="flex items-center justify-between gap-3">
+        <button onClick={() => onTab('hoy')} aria-label="Ir a Hoy">
+          <Logo />
+        </button>
+        <nav className="hidden rounded-2xl bg-white p-1 shadow-[0_1px_2px_rgba(39,39,42,0.05)] md:flex" aria-label="Secciones">
+          {TABS.map(({ id, label, icon: Icon }) => (
+            <button
+              key={id}
+              onClick={() => onTab(id)}
+              aria-current={tab === id ? 'page' : undefined}
+              className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[14px] font-semibold transition ${tab === id ? 'bg-lilac text-lavender-dark' : 'text-muted hover:text-ink'}`}
+            >
+              <Icon size={16} />
+              {label}
+            </button>
+          ))}
+        </nav>
+        <button onClick={onSettings} aria-label="Ajustes" className="grid h-10 w-10 place-items-center rounded-full bg-white text-muted shadow-[0_1px_2px_rgba(39,39,42,0.06)] transition hover:text-lavender-dark">
+          <Settings size={19} />
+        </button>
+      </div>
+    </div>
+  )
+}
+
+/** Barra de pestañas inferior (móvil y tablet). */
+export function TabBar({ tab, onTab }: { tab: TabId; onTab: (t: TabId) => void }) {
+  return (
+    <nav
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-black/[0.04] bg-white/85 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-xl md:hidden"
+      aria-label="Secciones"
+    >
+      <div className="mx-auto flex max-w-md justify-between">
+        {TABS.map(({ id, label, icon: Icon }) => {
+          const active = tab === id
+          return (
+            <button
+              key={id}
+              onClick={() => onTab(id)}
+              aria-current={active ? 'page' : undefined}
+              className="flex flex-1 flex-col items-center gap-0.5 py-1 transition active:scale-95"
+            >
+              <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors ${active ? 'bg-lilac text-lavender-dark' : 'text-muted'}`}>
+                <Icon size={20} strokeWidth={active ? 2.4 : 2} />
+              </span>
+              <span className={`text-[11px] font-semibold ${active ? 'text-lavender-dark' : 'text-muted'}`}>{label}</span>
+            </button>
+          )
+        })}
+      </div>
+    </nav>
+  )
+}

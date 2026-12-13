@@ -1,0 +1,77 @@
+import { useEffect, useRef, useState } from 'react'
+import { useCelebrate } from './components/Confetti'
+import { TabBar, TopBar } from './components/layout/Navigation'
+import { isTab, type TabId } from './components/layout/tabs'
+import { SettingsSheet } from './components/SettingsSheet'
+import { useToast } from './components/ui'
+import { Welcome } from './components/Welcome'
+import { dayScore } from './lib/stats'
+import { useApp } from './state/AppContext'
+import { FinanceView } from './views/finance/FinanceView'
+import { GoalsView } from './views/goals/GoalsView'
+import { HabitsView } from './views/habits/HabitsView'
+import { TodayView } from './views/today/TodayView'
+import { YouView } from './views/you/YouView'
+
+const readHash = (): TabId => {
+  const h = window.location.hash.slice(1)
+  return isTab(h) ? h : 'hoy'
+}
+
+export default function App() {
+  const { data } = useApp()
+  const [tab, setTab] = useState<TabId>(readHash)
+  const [settings, setSettings] = useState(false)
+
+  // La pestaña vive en la URL (#dinero…): el botón "atrás" del móvil funciona y al recargar sigues donde estabas.
+  useEffect(() => {
+    const onHash = () => setTab(readHash())
+    window.addEventListener('hashchange', onHash)
+    return () => window.removeEventListener('hashchange', onHash)
+  }, [])
+
+  const go = (t: TabId) => {
+    if (t !== tab) window.location.hash = t === 'hoy' ? '' : t
+    if (t === 'hoy' && window.location.hash) history.replaceState(null, '', window.location.pathname)
+    setTab(t)
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  return (
+    <div className="min-h-dvh bg-cream">
+      <main className="mx-auto max-w-5xl px-4 pb-32 sm:px-8 md:pb-16">
+        <TopBar tab={tab} onTab={go} onSettings={() => setSettings(true)} />
+        <div key={tab} className="pt-3">
+          {tab === 'hoy' && <TodayView go={go} />}
+          {tab === 'habitos' && <HabitsView />}
+          {tab === 'metas' && <GoalsView />}
+          {tab === 'dinero' && <FinanceView />}
+          {tab === 'tu' && <YouView />}
+        </div>
+      </main>
+      <TabBar tab={tab} onTab={go} />
+      <PerfectDayWatcher />
+      <SettingsSheet open={settings} onClose={() => setSettings(false)} />
+      {!data.onboarded && <Welcome />}
+    </div>
+  )
+}
+
+/** Celebra cuando la puntuación del día llega al 100 %, esté en la pestaña que esté. */
+function PerfectDayWatcher() {
+  const { data, today } = useApp()
+  const celebrate = useCelebrate()
+  const toast = useToast()
+  const score = dayScore(data, today).score
+  const prev = useRef({ score, today })
+
+  useEffect(() => {
+    if (prev.current.today === today && prev.current.score < 1 && score >= 1) {
+      celebrate()
+      toast({ emoji: '🌟', message: '¡Día perfecto! Lo has completado todo.' })
+    }
+    prev.current = { score, today }
+  }, [score, today, celebrate, toast])
+
+  return null
+}

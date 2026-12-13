@@ -1,0 +1,58 @@
+import { useState } from 'react'
+import { ArrowRight } from 'lucide-react'
+import { useApp } from '../state/AppContext'
+import { LogoMark } from './Logo'
+import { Button, inputCls, Modal } from './ui'
+
+const STEPS = [
+  ['🌿', 'Hábitos y tareas de cada día'],
+  ['🎯', 'Metas para tu semana y tu vida'],
+  ['💰', 'Tu dinero, claro y bajo control'],
+  ['📔', 'Diario, ánimo y tu progreso real'],
+]
+
+export function Welcome() {
+  const { actions } = useApp()
+  const [name, setName] = useState('')
+  return (
+    <Modal open title="">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          actions.finishOnboarding(name)
+        }}
+      >
+        <div className="flex justify-center">
+          <LogoMark size={60} />
+        </div>
+        <h2 className="mt-4 text-center text-[26px] font-extrabold leading-tight tracking-tight text-ink">
+          Tu vida, organizada
+          <br />
+          en 5 minutos al día
+        </h2>
+        <p className="mt-1.5 text-center text-sm text-muted">Your life, one reset at a time.</p>
+
+        <ul className="mt-5 grid grid-cols-2 gap-2">
+          {STEPS.map(([emoji, text]) => (
+            <li key={text} className="rounded-2xl bg-cream px-3 py-3 text-[13px] font-semibold leading-snug text-ink">
+              <span className="mb-1 block text-xl">{emoji}</span>
+              {text}
+            </li>
+          ))}
+        </ul>
+
+        <label className="mt-5 block">
+          <span className="text-[13px] font-semibold text-ink">
+            ¿Cómo te llamamos? <span className="font-normal text-muted">(opcional)</span>
+          </span>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={30} placeholder="Tu nombre" className={`${inputCls} mt-1.5`} />
+        </label>
+
+        <Button type="submit" className="mt-5 w-full">
+          Empezar mi reset <ArrowRight size={17} />
+        </Button>
+        <p className="mt-3 text-center text-[11px] text-muted">Sin cuentas. Te dejamos unos hábitos de ejemplo para empezar. Tus datos se quedan en este dispositivo.</p>
+      </form>
+    </Modal>
+  )
+}

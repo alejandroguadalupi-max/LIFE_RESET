@@ -1,0 +1,81 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Plus Jakarta Sans Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-cream: #faf9f6;
+  --color-lavender: #a78bfa;
+  --color-lavender-light: #c4b5fd;
+  --color-lavender-dark: #7c5ce0;
+  --color-lilac: #ede9fe;
+  --color-ink: #27272a;
+  --color-muted: #888888;
+  --color-mint: #6fcf97;
+  --color-mint-soft: #e5f7ec;
+  --color-mint-dark: #2f9e62;
+
+  --animate-fade-up: fade-up 0.35s ease-out both;
+  --animate-fade-in: fade-in 0.2s ease-out both;
+  --animate-sheet-up: sheet-up 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-toast: toast 0.3s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-pop: pop 0.3s ease-out;
+  --animate-wave: wave 2.4s ease-in-out 0.6s 1;
+  --animate-flicker: flicker 1.6s ease-in-out 0.4s 3;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes sheet-up {
+    from { opacity: 0; transform: translateY(24px) scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes toast {
+    from { opacity: 0; transform: translateY(16px) scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pop {
+    0% { transform: scale(0.8); }
+    60% { transform: scale(1.15); }
+    100% { transform: scale(1); }
+  }
+  @keyframes flicker {
+    0%, 100% { transform: scale(1) rotate(0); }
+    50% { transform: scale(1.08) rotate(-3deg); }
+  }
+  @keyframes wave {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(14deg) scale(1.1); }
+    40% { transform: rotate(-8deg); }
+  }
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  @apply bg-cream font-sans text-ink antialiased;
+}
+
+button {
+  cursor: pointer;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-lavender);
+  outline-offset: 2px;
+  border-radius: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

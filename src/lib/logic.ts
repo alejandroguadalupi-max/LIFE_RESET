@@ -1,0 +1,463 @@
+import { addDays, weekStart } from './date'
+import { uid } from './id'
+import type { AppData, AreaId, DateKey, Habit, JournalEntry, LifeGoal, Mood, SavingsGoal, Settings, Task, Transaction } from './types'
+
+export const MAX_GOALS = 3
+export const ALL_DAYS = [0, 1, 2, 3, 4, 5, 6]
+/** Días de historial de hábitos que se conservan. */
+export const HABIT_HISTORY_DAYS = 400
+
+export const DEFAULT_SETTINGS: Settings = { userName: '', waterGoal: 8, focusMinutes: 25, monthlyBudget: 0 }
+
+const EXAMPLE_HABITS: [string, string][] = [
+  ['💧', 'Beber agua'],
+  ['📖', 'Leer 10 minutos'],
+  ['🏃', 'Hacer ejercicio'],
+  ['😴', 'Dormir 8 horas'],
+  ['📵', 'No usar el móvil al despertar'],
+]
+
+export function createInitialData(today: DateKey): AppData {
+  return {
+    version: 2,
+    onboarded: false,
+    lastDay: today,
+    settings: { ...DEFAULT_SETTINGS },
+    habits: EXAMPLE_HABITS.map(([emoji, name]) => ({ id: uid(), name, emoji, days: [...ALL_DAYS], createdOn: today })),
+    habitLog: {},
+    tasks: [],
+    goals: [],
+    goalsWeek: weekStart(today),
+    lifeGoals: [],
+    journal: {},
+    water: {},
+    focus: {},
+    transactions: [],
+    savings: [],
+    activity: {},
+  }
+}
+
+/**
+ * Cambio de día: los hábitos se "reinician" solos porque se leen de habitLog[día];
+ * aquí limpiamos tareas completadas en días anteriores (las pendientes se mantienen),
+ * reiniciamos los objetivos semanales si empezó una semana nueva y recortamos historial muy antiguo.
+ */
+export function rollover(data: AppData, today: DateKey): AppData {
+  if (data.lastDay === today) return data
+  const week = weekStart(today)
+  const cutoff = addDays(today, -HABIT_HISTORY_DAYS)
+  return {
+    ...data,
+    lastDay: today,
+    tasks: data.tasks.filter((t) => !t.done || t.completedOn === today),
+    goals: data.goalsWeek === week ? data.goals : [],
+    goalsWeek: week,
+    habitLog: Object.fromEntries(Object.entries(data.habitLog).filter(([day]) => day >= cutoff)),
+  }
+}
+
+const emptyEntry = (): JournalEntry => ({ gratitude: ['', '', ''], note: '' })
+
+function bump(activity: Record<DateKey, number>, day: DateKey | undefined, delta: number) {
+  if (!day || delta === 0) return activity
+  return { ...activity, [day]: Math.max(0, (activity[day] ?? 0) + delta) }
+}
+
+const clean = (s: string, max: number) => s.trim().replace(/\s+/g, ' ').slice(0, max)
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, Math.round(n)))
+const mapById = <T extends { id: string }>(arr: T[], id: string, fn: (x: T) => T) => arr.map((x) => (x.id === id ? fn(x) : x))
+
+export type Action =
+  | { type: 'ROLLOVER'; today: DateKey }
+  | { type: 'FINISH_ONBOARDING'; name: string }
+  | { type: 'UPDATE_SETTINGS'; patch: Partial<Settings> }
+  // Hábitos
+  | { type: 'ADD_HABIT'; name: string; emoji: string; days: number[]; today: DateKey }
+  | { type: 'UPDATE_HABIT'; id: string; patch: Partial<Pick<Habit, 'name' | 'emoji' | 'days'>> }
+  | { type: 'DELETE_HABIT'; id: string }
+  | { type: 'TOGGLE_HABIT'; id: string; day: DateKey; today: DateKey }
+  // Tareas
+  | { type: 'ADD_TASK'; text: string; important?: boolean }
+  | { type: 'EDIT_TASK'; id: string; text: string }
+  | { type: 'TOGGLE_IMPORTANT'; id: string }
+  | { type: 'DELETE_TASK'; id: string }
+  | { type: 'RESTORE_TASK'; task: Task; index: number }
+  | { type: 'TOGGLE_TASK'; id: string; today: DateKey }
+  // Objetivos semanales
+  | { type: 'ADD_GOAL'; text: string }
+  | { type: 'EDIT_GOAL'; id: string; text: string }
+  | { type: 'DELETE_GOAL'; id: string }
+  | { type: 'TOGGLE_GOAL'; id: string; today: DateKey }
+  // Metas de vida
+  | { type: 'ADD_LIFE_GOAL'; title: string; area: AreaId; deadline?: DateKey; steps: string[]; today: DateKey }
+  | { type: 'UPDATE_LIFE_GOAL'; id: string; patch: Partial<Pick<LifeGoal, 'title' | 'area' | 'deadline'>> }
+  | { type: 'DELETE_LIFE_GOAL'; id: string }
+  | { type: 'TOGGLE_LIFE_GOAL'; id: string; today: DateKey }
+  | { type: 'ADD_STEP'; goalId: string; text: string }
+  | { type: 'TOGGLE_STEP'; goalId: string; stepId: string; today: DateKey }
+  | { type: 'DELETE_STEP'; goalId: string; stepId: string }
+  // Bienestar
+  | { type: 'SET_MOOD'; day: DateKey; mood: Mood; today: DateKey }
+  | { type: 'SET_JOURNAL'; day: DateKey; gratitude?: string[]; note?: string }
+  | { type: 'SET_WATER'; day: DateKey; value: number; today: DateKey }
+  | { type: 'ADD_FOCUS'; minutes: number; today: DateKey }
+  // Finanzas
+  | { type: 'ADD_TX'; tx: Omit<Transaction, 'id'>; today: DateKey }
+  | { type: 'UPDATE_TX'; id: string; patch: Partial<Omit<Transaction, 'id'>> }
+  | { type: 'DELETE_TX'; id: string }
+  | { type: 'RESTORE_TX'; tx: Transaction; index: number }
+  | { type: 'ADD_SAVING'; name: string; emoji: string; target: number }
+  | { type: 'UPDATE_SAVING'; id: string; patch: Partial<Pick<SavingsGoal, 'name' | 'emoji' | 'target'>> }
+  | { type: 'DELETE_SAVING'; id: string }
+  | { type: 'DEPOSIT_SAVING'; id: string; amount: number; today: DateKey }
+  | { type: 'REPLACE'; data: AppData; today: DateKey }
+
+export function reducer(state: AppData, action: Action): AppData {
+  // Si el día cambió justo antes de una acción, primero aplicamos el cambio de día.
+  if ('today' in action && state.lastDay !== action.today) state = rollover(state, action.today)
+
+  switch (action.type) {
+    case 'ROLLOVER':
+      return state
+    case 'FINISH_ONBOARDING':
+      return { ...state, onboarded: true, settings: { ...state.settings, userName: clean(action.name, 30) } }
+    case 'UPDATE_SETTINGS': {
+      const p = action.patch
+      const s = { ...state.settings }
+      if (p.userName !== undefined) s.userName = clean(p.userName, 30)
+      if (p.waterGoal !== undefined) s.waterGoal = clamp(p.waterGoal, 1, 20)
+      if (p.focusMinutes !== undefined) s.focusMinutes = clamp(p.focusMinutes, 5, 120)
+      if (p.monthlyBudget !== undefined) s.monthlyBudget = Math.max(0, Math.round(p.monthlyBudget))
+      return { ...state, settings: s }
+    }
+
+    /* ----- Hábitos ----- */
+    case 'ADD_HABIT': {
+      const name = clean(action.name, 60)
+      if (!name) return state
+      const days = action.days.length ? [...new Set(action.days)].sort() : [...ALL_DAYS]
+      return { ...state, habits: [...state.habits, { id: uid(), name, emoji: action.emoji || '✨', days, createdOn: action.today }] }
+    }
+    case 'UPDATE_HABIT': {
+      const p = action.patch
+      const name = p.name !== undefined ? clean(p.name, 60) : undefined
+      if (name === '') return state
+      if (p.days && !p.days.length) return state
+      return {
+        ...state,
+        habits: mapById(state.habits, action.id, (h) => ({
+          ...h,
+          ...(name ? { name } : {}),
+          ...(p.emoji ? { emoji: p.emoji } : {}),
+          ...(p.days ? { days: [...new Set(p.days)].sort() } : {}),
+        })),
+      }
+    }
+    case 'DELETE_HABIT':
+      return { ...state, habits: state.habits.filter((h) => h.id !== action.id) }
+    case 'TOGGLE_HABIT': {
+      const { day, today } = action
+      // Solo hoy y los 6 días anteriores (para corregir un olvido), nunca el futuro.
+      if (day > today || day < addDays(today, -6)) return state
+      const done = state.habitLog[day] ?? []
+      const isDone = done.includes(action.id)
+      return {
+        ...state,
+        habitLog: { ...state.habitLog, [day]: isDone ? done.filter((id) => id !== action.id) : [...done, action.id] },
+        activity: bump(state.activity, day, isDone ? -1 : 1),
+      }
+    }
+
+    /* ----- Tareas ----- */
+    case 'ADD_TASK': {
+      const text = clean(action.text, 120)
+      if (!text) return state
+      return { ...state, tasks: [{ id: uid(), text, done: false, important: !!action.important }, ...state.tasks] }
+    }
+    case 'EDIT_TASK': {
+      const text = clean(action.text, 120)
+      if (!text) return state
+      return { ...state, tasks: mapById(state.tasks, action.id, (t) => ({ ...t, text })) }
+    }
+    case 'TOGGLE_IMPORTANT':
+      return { ...state, tasks: mapById(state.tasks, action.id, (t) => ({ ...t, important: !t.important })) }
+    case 'DELETE_TASK':
+      return { ...state, tasks: state.tasks.filter((t) => t.id !== action.id) }
+    case 'RESTORE_TASK': {
+      const tasks = [...state.tasks]
+      tasks.splice(Math.min(action.index, tasks.length), 0, action.task)
+      return { ...state, tasks }
+    }
+    case 'TOGGLE_TASK': {
+      const task = state.tasks.find((t) => t.id === action.id)
+      if (!task) return state
+      return {
+        ...state,
+        tasks: mapById(state.tasks, task.id, (t) => (t.done ? { ...t, done: false, completedOn: undefined } : { ...t, done: true, completedOn: action.today })),
+        activity: task.done ? bump(state.activity, task.completedOn, -1) : bump(state.activity, action.today, 1),
+      }
+    }
+
+    /* ----- Objetivos semanales ----- */
+    case 'ADD_GOAL': {
+      const text = clean(action.text, 80)
+      if (!text || state.goals.length >= MAX_GOALS) return state
+      return { ...state, goals: [...state.goals, { id: uid(), text, done: false }] }
+    }
+    case 'EDIT_GOAL': {
+      const text = clean(action.text, 80)
+      if (!text) return state
+      return { ...state, goals: mapById(state.goals, action.id, (g) => ({ ...g, text })) }
+    }
+    case 'DELETE_GOAL':
+      return { ...state, goals: state.goals.filter((g) => g.id !== action.id) }
+    case 'TOGGLE_GOAL': {
+      const goal = state.goals.find((g) => g.id === action.id)
+      if (!goal) return state
+      return {
+        ...state,
+        goals: mapById(state.goals, goal.id, (g) => (g.done ? { ...g, done: false, completedOn: undefined } : { ...g, done: true, completedOn: action.today })),
+        activity: goal.done ? bump(state.activity, goal.completedOn, -1) : bump(state.activity, action.today, 1),
+      }
+    }
+
+    /* ----- Metas de vida ----- */
+    case 'ADD_LIFE_GOAL': {
+      const title = clean(action.title, 80)
+      if (!title) return state
+      const steps = action.steps.map((s) => clean(s, 80)).filter(Boolean).map((text) => ({ id: uid(), text, done: false }))
+      const goal: LifeGoal = { id: uid(), title, area: action.area, deadline: action.deadline || undefined, steps, done: false, createdOn: action.today }
+      return { ...state, lifeGoals: [goal, ...state.lifeGoals] }
+    }
+    case 'UPDATE_LIFE_GOAL': {
+      const p = action.patch
+      const title = p.title !== undefined ? clean(p.title, 80) : undefined
+      if (title === '') return state
+      return {
+        ...state,
+        lifeGoals: mapById(state.lifeGoals, action.id, (g) => ({
+          ...g,
+          ...(title ? { title } : {}),
+          ...(p.area ? { area: p.area } : {}),
+          ...('deadline' in p ? { deadline: p.deadline || undefined } : {}),
+        })),
+      }
+    }
+    case 'DELETE_LIFE_GOAL':
+      return { ...state, lifeGoals: state.lifeGoals.filter((g) => g.id !== action.id) }
+    case 'TOGGLE_LIFE_GOAL': {
+      const goal = state.lifeGoals.find((g) => g.id === action.id)
+      if (!goal) return state
+      return {
+        ...state,
+        lifeGoals: mapById(state.lifeGoals, goal.id, (g) => (g.done ? { ...g, done: false, completedOn: undefined } : { ...g, done: true, completedOn: action.today })),
+        activity: goal.done ? bump(state.activity, goal.completedOn, -1) : bump(state.activity, action.today, 1),
+      }
+    }
+    case 'ADD_STEP': {
+      const text = clean(action.text, 80)
+      if (!text) return state
+      return { ...state, lifeGoals: mapById(state.lifeGoals, action.goalId, (g) => ({ ...g, steps: [...g.steps, { id: uid(), text, done: false }] })) }
+    }
+    case 'TOGGLE_STEP': {
+      const step = state.lifeGoals.find((g) => g.id === action.goalId)?.steps.find((s) => s.id === action.stepId)
+      if (!step) return state
+      return {
+        ...state,
+        lifeGoals: mapById(state.lifeGoals, action.goalId, (g) => ({
+          ...g,
+          steps: mapById(g.steps, step.id, (s) => (s.done ? { ...s, done: false, completedOn: undefined } : { ...s, done: true, completedOn: action.today })),
+        })),
+        activity: step.done ? bump(state.activity, step.completedOn, -1) : bump(state.activity, action.today, 1),
+      }
+    }
+    case 'DELETE_STEP':
+      return { ...state, lifeGoals: mapById(state.lifeGoals, action.goalId, (g) => ({ ...g, steps: g.steps.filter((s) => s.id !== action.stepId) })) }
+
+    /* ----- Bienestar ----- */
+    case 'SET_MOOD': {
+      if (action.day > action.today) return state
+      const entry = state.journal[action.day] ?? emptyEntry()
+      return {
+        ...state,
+        journal: { ...state.journal, [action.day]: { ...entry, mood: action.mood } },
+        activity: entry.mood ? state.activity : bump(state.activity, action.day, 1),
+      }
+    }
+    case 'SET_JOURNAL': {
+      const entry = state.journal[action.day] ?? emptyEntry()
+      return {
+        ...state,
+        journal: {
+          ...state.journal,
+          [action.day]: {
+            ...entry,
+            ...(action.gratitude ? { gratitude: action.gratitude.slice(0, 3).map((g) => g.slice(0, 120)) } : {}),
+            ...(action.note !== undefined ? { note: action.note.slice(0, 2000) } : {}),
+          },
+        },
+      }
+    }
+    case 'SET_WATER': {
+      const goal = state.settings.waterGoal
+      const before = state.water[action.day] ?? 0
+      const after = clamp(action.value, 0, 30)
+      const delta = Number(after >= goal) - Number(before >= goal)
+      return { ...state, water: { ...state.water, [action.day]: after }, activity: bump(state.activity, action.day, delta) }
+    }
+    case 'ADD_FOCUS': {
+      const minutes = clamp(action.minutes, 0, 600)
+      if (!minutes) return state
+      return {
+        ...state,
+        focus: { ...state.focus, [action.today]: (state.focus[action.today] ?? 0) + minutes },
+        activity: bump(state.activity, action.today, 1),
+      }
+    }
+
+    /* ----- Finanzas ----- */
+    case 'ADD_TX': {
+      const { tx } = action
+      if (!(tx.amount > 0)) return state
+      const newTx: Transaction = { ...tx, id: uid(), note: clean(tx.note, 80), amount: Math.round(tx.amount) }
+      return { ...state, transactions: [newTx, ...state.transactions], activity: bump(state.activity, action.today, 1) }
+    }
+    case 'UPDATE_TX': {
+      const p = action.patch
+      if (p.amount !== undefined && !(p.amount > 0)) return state
+      return {
+        ...state,
+        transactions: mapById(state.transactions, action.id, (t) => ({ ...t, ...p, ...(p.note !== undefined ? { note: clean(p.note, 80) } : {}) })),
+      }
+    }
+    case 'DELETE_TX':
+      return { ...state, transactions: state.transactions.filter((t) => t.id !== action.id) }
+    case 'RESTORE_TX': {
+      const transactions = [...state.transactions]
+      transactions.splice(Math.min(action.index, transactions.length), 0, action.tx)
+      return { ...state, transactions }
+    }
+    case 'ADD_SAVING': {
+      const name = clean(action.name, 40)
+      if (!name || !(action.target > 0)) return state
+      return { ...state, savings: [...state.savings, { id: uid(), name, emoji: action.emoji || '🐷', target: Math.round(action.target), saved: 0 }] }
+    }
+    case 'UPDATE_SAVING': {
+      const p = action.patch
+      const name = p.name !== undefined ? clean(p.name, 40) : undefined
+      if (name === '' || (p.target !== undefined && !(p.target > 0))) return state
+      return { ...state, savings: mapById(state.savings, action.id, (s) => ({ ...s, ...p, ...(name ? { name } : {}) })) }
+    }
+    case 'DELETE_SAVING':
+      return { ...state, savings: state.savings.filter((s) => s.id !== action.id) }
+    case 'DEPOSIT_SAVING': {
+      if (!action.amount) return state
+      return {
+        ...state,
+        savings: mapById(state.savings, action.id, (s) => ({ ...s, saved: Math.max(0, s.saved + Math.round(action.amount)) })),
+        activity: action.amount > 0 ? bump(state.activity, action.today, 1) : state.activity,
+      }
+    }
+
+    case 'REPLACE':
+      return rollover(action.data, action.today)
+  }
+}
+
+/* ---------- Validación y migración ---------- */
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Raw = any
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+const arr = (v: unknown): Raw[] => (Array.isArray(v) ? v : [])
+const obj = (v: unknown): Record<string, Raw> => (isObj(v) ? v : {})
+const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback)
+const num = (v: unknown, fallback = 0) => (typeof v === 'number' && Number.isFinite(v) ? v : fallback)
+const optStr = (v: unknown) => (typeof v === 'string' && v ? v : undefined)
+
+const EMOJI_BY_NAME = Object.fromEntries(EXAMPLE_HABITS.map(([e, n]) => [n, e]))
+
+/** Datos de la versión 1 (primera versión publicada) → versión 2. */
+function migrateV1(d: Raw): Raw {
+  const logDays = Object.keys(obj(d.habitLog)).sort()
+  const since = logDays[0] && logDays[0] < d.lastDay ? logDays[0] : d.lastDay
+  return {
+    ...d,
+    version: 2,
+    settings: { ...DEFAULT_SETTINGS, userName: str(d.userName) },
+    habits: arr(d.habits).map((h) => ({ ...h, emoji: EMOJI_BY_NAME[h?.name] ?? '✨', days: ALL_DAYS, createdOn: since })),
+    tasks: arr(d.tasks).map((t) => ({ ...t, important: false })),
+  }
+}
+
+/** Valida datos leídos de almacenamiento o de una copia de seguridad. Devuelve null si no son válidos. */
+export function normalize(raw: unknown): AppData | null {
+  if (!isObj(raw)) return null
+  let d: Raw = raw
+  if (d.version === 1 && Array.isArray(d.habits) && typeof d.lastDay === 'string') d = migrateV1(d)
+  if (d.version !== 2 || typeof d.lastDay !== 'string' || !Array.isArray(d.habits)) return null
+
+  const lastDay: DateKey = d.lastDay
+  const okId = (x: Raw) => isObj(x) && typeof x.id === 'string'
+  const settings = obj(d.settings)
+
+  return {
+    version: 2,
+    onboarded: d.onboarded === true,
+    lastDay,
+    settings: {
+      userName: str(settings.userName),
+      waterGoal: num(settings.waterGoal, DEFAULT_SETTINGS.waterGoal),
+      focusMinutes: num(settings.focusMinutes, DEFAULT_SETTINGS.focusMinutes),
+      monthlyBudget: num(settings.monthlyBudget, 0),
+    },
+    habits: arr(d.habits)
+      .filter((h) => okId(h) && typeof h.name === 'string')
+      .map((h) => {
+        const days = arr(h.days).filter((n) => Number.isInteger(n) && n >= 0 && n < 7)
+        return { id: h.id, name: h.name, emoji: str(h.emoji, '✨'), days: days.length ? days : [...ALL_DAYS], createdOn: str(h.createdOn, lastDay) }
+      }),
+    habitLog: obj(d.habitLog),
+    tasks: arr(d.tasks)
+      .filter((t) => okId(t) && typeof t.text === 'string')
+      .map((t) => ({ id: t.id, text: t.text, done: t.done === true, important: t.important === true, completedOn: optStr(t.completedOn) })),
+    goals: arr(d.goals)
+      .filter((g) => okId(g) && typeof g.text === 'string')
+      .slice(0, MAX_GOALS)
+      .map((g) => ({ id: g.id, text: g.text, done: g.done === true, completedOn: optStr(g.completedOn) })),
+    goalsWeek: str(d.goalsWeek, weekStart(lastDay)),
+    lifeGoals: arr(d.lifeGoals)
+      .filter((g) => okId(g) && typeof g.title === 'string')
+      .map((g) => ({
+        id: g.id,
+        title: g.title,
+        area: str(g.area, 'mente') as AreaId,
+        deadline: optStr(g.deadline),
+        steps: arr(g.steps)
+          .filter((s) => okId(s) && typeof s.text === 'string')
+          .map((s) => ({ id: s.id, text: s.text, done: s.done === true, completedOn: optStr(s.completedOn) })),
+        done: g.done === true,
+        completedOn: optStr(g.completedOn),
+        createdOn: str(g.createdOn, lastDay),
+      })),
+    journal: Object.fromEntries(
+      Object.entries(obj(d.journal)).map(([day, e]: [string, Raw]) => {
+        const mood = num(e?.mood)
+        const gratitude = arr(e?.gratitude).map((g) => str(g))
+        while (gratitude.length < 3) gratitude.push('')
+        return [day, { mood: mood >= 1 && mood <= 5 ? (mood as Mood) : undefined, gratitude: gratitude.slice(0, 3), note: str(e?.note) }]
+      }),
+    ),
+    water: obj(d.water),
+    focus: obj(d.focus),
+    transactions: arr(d.transactions)
+      .filter((t) => okId(t) && (t.type === 'income' || t.type === 'expense') && num(t.amount) > 0 && typeof t.date === 'string')
+      .map((t) => ({ id: t.id, type: t.type, amount: Math.round(t.amount), category: str(t.category, 'otros'), note: str(t.note), date: t.date })),
+    savings: arr(d.savings)
+      .filter((s) => okId(s) && typeof s.name === 'string')
+      .map((s) => ({ id: s.id, name: s.name, emoji: str(s.emoji, '🐷'), target: num(s.target, 1), saved: num(s.saved) })),
+    activity: obj(d.activity),
+  }
+}
