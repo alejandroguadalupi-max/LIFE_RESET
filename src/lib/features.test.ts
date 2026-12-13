@@ -3,6 +3,7 @@ import { badgeStates, levelInfo, newBadges, totalXp } from './achievements'
 import { createInitialData, normalize, reducer, rollover } from './logic'
 import { lastWeekReview, nextOccurrence, upcomingEvents } from './review'
 import { dayScore } from './stats'
+import { daySummary, daysWithContent, memories } from './daylog'
 
 const T = '2026-12-14' // lunes
 
@@ -14,7 +15,6 @@ describe('propósitos del día', () => {
     const id = d.intentions[T][0].id
     d = reducer(d, { type: 'TOGGLE_INTENTION', id, today: T })
     expect(d.activity[T]).toBe(1)
-    expect(dayScore(d, T).parts.find((p) => p.key === 'intentions')).toMatchObject({ done: 1, total: 3 })
     d = reducer(d, { type: 'DELETE_INTENTION', id, today: T })
     expect(d.activity[T]).toBe(0)
   })
@@ -109,5 +109,64 @@ describe('historial y datos', () => {
     expect(legacy).toMatchObject({ intentions: {}, events: [], sleep: {}, mindful: {}, badges: [] })
     expect(legacy.settings.theme).toBe('system')
     expect(reducer(d, { type: 'UPDATE_SETTINGS', patch: { theme: 'neon' as never } }).settings.theme).toBe('dark')
+  })
+})
+
+describe('diario e historial', () => {
+  it('la puntuación del día es hábitos + tareas + diario', () => {
+    let d = createInitialData(T)
+    expect(dayScore(d, T).parts.map((p) => p.key)).toEqual(['habits', 'diary'])
+    d = reducer(d, { type: 'SET_JOURNAL', day: T, note: 'Buen día' })
+    expect(dayScore(d, T).parts.find((p) => p.key === 'diary')?.done).toBe(1)
+    expect(d.activity[T]).toBe(1)
+    d = reducer(d, { type: 'SET_JOURNAL', day: T, note: 'Buen día, de verdad' })
+    expect(d.activity[T]).toBe(1)
+  })
+  it('las tareas hechas pasan al historial al cambiar de día y salen en el resumen', () => {
+    let d = createInitialData('2026-12-13')
+    d = reducer(d, { type: 'ADD_TASK', text: 'Comprar pan', important: false })
+    d = reducer(d, { type: 'TOGGLE_TASK', id: d.tasks[0].id, today: '2026-12-13' })
+    d = rollover(d, T)
+    expect(d.tasks).toHaveLength(0)
+    expect(daySummary(d, '2026-12-13').tasksDone).toEqual(['Comprar pan'])
+    expect(daysWithContent(d, T)).toContain('2026-12-13')
+  })
+  it('los propósitos cumplidos de la semana pasada se guardan', () => {
+    let d = createInitialData('2026-12-10')
+    d = reducer(d, { type: 'ADD_GOAL', text: 'Leer un libro' })
+    d = reducer(d, { type: 'TOGGLE_GOAL', id: d.goals[0].id, today: '2026-12-10' })
+    d = rollover(d, T)
+    expect(d.goals).toHaveLength(0)
+    expect(d.goalLog['2026-12-07']).toEqual(['Leer un libro'])
+  })
+  it('foto del día y recuerdos', () => {
+    let d = createInitialData(T)
+    d = reducer(d, { type: 'SET_PHOTO', day: '2025-12-14', photo: 'p1', today: T })
+    expect(d.journal['2025-12-14'].photo).toBe('p1')
+    expect(memories(d, T).map((m) => m.label)).toEqual(['Hace un año'])
+    d = reducer(d, { type: 'SET_PHOTO', day: '2025-12-14', photo: null, today: T })
+    expect(d.journal['2025-12-14'].photo).toBeUndefined()
+  })
+  it('los hábitos siempre son diarios', () => {
+    const d = reducer(createInitialData(T), { type: 'ADD_HABIT', name: 'Gym', emoji: '🏋️', days: [0, 2], today: T })
+    expect(d.habits.at(-1)!.days).toHaveLength(7)
+    const old = normalize({ ...d, habits: [{ ...d.habits[0], days: [1] }] })!
+    expect(old.habits[0].days).toHaveLength(7)
+  })
+})
+
+describe('dinero', () => {
+  it('días sin gastar y deseos', () => {
+    let d = createInitialData(T)
+    d = reducer(d, { type: 'TOGGLE_NO_SPEND', day: T, today: T })
+    d = reducer(d, { type: 'TOGGLE_NO_SPEND', day: '2026-12-20', today: T })
+    expect(d.noSpend).toEqual([T])
+    d = reducer(d, { type: 'ADD_WISH', name: 'Zapatillas', emoji: '👟', price: 8000, waitDays: 7, today: T })
+    d = reducer(d, { type: 'DECIDE_WISH', id: d.wishes[0].id, status: 'skipped', today: T })
+    expect(d.wishes[0]).toMatchObject({ status: 'skipped', decidedOn: T })
+    expect(d.activity[T]).toBe(2)
+    const back = normalize(JSON.parse(JSON.stringify(d)))!
+    expect(back.wishes[0].price).toBe(8000)
+    expect(back.noSpend).toEqual([T])
   })
 })

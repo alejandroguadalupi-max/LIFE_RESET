@@ -2,7 +2,6 @@ import { Lock, Sparkles } from 'lucide-react'
 import { Card } from '../../components/Card'
 import { badgeStates, levelInfo, totalXp } from '../../lib/achievements'
 import { formatShort } from '../../lib/date'
-import { formatMoneyShort } from '../../lib/money'
 import { lastWeekReview } from '../../lib/review'
 import { MOODS } from '../../lib/areas'
 import { useApp } from '../../state/AppContext'
@@ -56,11 +55,11 @@ export function WeekReviewCard() {
   const rows = [
     { emoji: '🌿', label: 'Hábitos cumplidos', value: last.habitRate === null ? '—' : `${pct(last.habitRate)}%`, extra: delta(pct(last.habitRate), pct(before.habitRate), ' pts') },
     { emoji: '✅', label: 'Tareas terminadas', value: last.tasksDone, extra: delta(last.tasksDone, before.tasksDone) },
-    { emoji: '🎯', label: 'Propósitos cumplidos', value: last.intentionsDone, extra: delta(last.intentionsDone, before.intentionsDone) },
+    { emoji: '🎯', label: 'Propósitos de la semana', value: last.goalsDone, extra: delta(last.goalsDone, before.goalsDone) },
+    { emoji: '✍️', label: 'Días con diario', value: `${last.diaryDays}/7`, extra: delta(last.diaryDays, before.diaryDays) },
     { emoji: '🎧', label: 'Minutos de Focus', value: last.focusMin, extra: delta(last.focusMin, before.focusMin) },
     { emoji: '😴', label: 'Sueño medio', value: last.sleepAvg === null ? '—' : `${last.sleepAvg.toFixed(1).replace('.', ',')} h`, extra: null },
     { emoji: last.moodAvg ? MOODS[Math.round(last.moodAvg) - 1].emoji : '🙂', label: 'Ánimo medio', value: last.moodAvg === null ? '—' : MOODS[Math.round(last.moodAvg) - 1].label, extra: null },
-    { emoji: '💸', label: 'Gastado', value: formatMoneyShort(last.spent), extra: null },
   ]
 
   return (

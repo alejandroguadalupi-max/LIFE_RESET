@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { authErrorMessage, cloudEnabled, fetchRemote, fetchRev, pushRemote, redirectUrl, supabase, type Remote } from '../lib/cloud'
 import { normalize } from '../lib/logic'
+import { clearLocalPhotos, setRemotePhotos, syncPendingPhotos } from '../lib/photos'
 import { clearMeta, decideSync, loadMeta, saveMeta } from '../lib/sync'
 import type { AppData } from '../lib/types'
 import { useConfirm, useToast } from '../components/ui'
@@ -50,6 +51,7 @@ export function useCloud(): CloudState {
 }
 
 const BACKUP_KEY = 'life-reset:backup'
+const PHOTO_BUCKET = 'photos'
 const PUSH_DELAY = 1200
 const POLL_EVERY = 60_000
 
@@ -305,9 +307,27 @@ export function CloudProvider({ children }: { children: ReactNode }) {
       ready.current = false
       syncedJson.current = null
       setStatus('signed-out')
+      setRemotePhotos(null)
       return
     }
-    void initialSync(user)
+    // Fotos del diario: carpeta privada de cada usuario en Supabase Storage.
+    const bucket = supabase!.storage.from(PHOTO_BUCKET)
+    const path = (id: string) => `${user.id}/${id}.jpg`
+    setRemotePhotos({
+      upload: async (id, blob) => {
+        const { error } = await bucket.upload(path(id), blob, { upsert: true, contentType: 'image/jpeg' })
+        if (error) throw error
+      },
+      download: async (id) => {
+        const { data: blob, error } = await bucket.download(path(id))
+        if (error) return null
+        return blob
+      },
+      remove: async (id) => {
+        await bucket.remove([path(id)])
+      },
+    })
+    void initialSync(user).then(() => syncPendingPhotos())
   }, [user?.id]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // Cada cambio local se sube al poco rato.
@@ -381,6 +401,8 @@ export function CloudProvider({ children }: { children: ReactNode }) {
       /* ignorar */
     }
     setBackup(null)
+    setRemotePhotos(null)
+    void clearLocalPhotos()
     actions.resetAll()
   }, [actions])
 
@@ -401,6 +423,17 @@ export function CloudProvider({ children }: { children: ReactNode }) {
   }, [confirm, forgetDevice, push, toast])
 
   const deleteAccount = useCallback(async () => {
+    // Primero las fotos (Storage no se borra desde SQL), luego la cuenta y sus datos.
+    const u = userRef.current
+    if (u) {
+      try {
+        const bucket = supabase!.storage.from(PHOTO_BUCKET)
+        const { data: files } = await bucket.list(u.id, { limit: 1000 })
+        if (files?.length) await bucket.remove(files.map((f) => `${u.id}/${f.name}`))
+      } catch {
+        // Si Storage falla, la cuenta se borra igualmente.
+      }
+    }
     const { error } = await supabase!.rpc('delete_my_account')
     if (error) return authErrorMessage(error)
     await supabase!.auth.signOut({ scope: 'local' })

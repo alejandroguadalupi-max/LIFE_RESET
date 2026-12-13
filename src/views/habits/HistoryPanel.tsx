@@ -49,7 +49,7 @@ export function HistoryPanel() {
 
       <Legend />
       <AllHabitsYear data={data} year={year} today={today} />
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         {data.habits.map((h) => (
           <HabitYear key={h.id} data={data} habit={h} year={year} today={today} />
         ))}

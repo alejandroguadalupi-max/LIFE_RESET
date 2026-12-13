@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { CloudUpload, Droplet, Flame, Leaf, Minus, Plus, Smile, Sparkles, Wallet } from 'lucide-react'
-import { Card, LinkButton, Pill } from '../../components/Card'
+import { CloudUpload, Flame, Headphones, Leaf, Minus, Moon, PenLine, Plus, Sparkles, Wind } from 'lucide-react'
+import { Card, Pill } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { CheckCircle } from '../../components/ItemRow'
 import { MoodPicker } from '../../components/MoodPicker'
@@ -8,47 +8,71 @@ import { ProgressBar } from '../../components/ProgressBar'
 import { Ring } from '../../components/Ring'
 import { Button, useToast } from '../../components/ui'
 import { MOODS } from '../../lib/areas'
-import { formatLongDate, greeting, monthOf } from '../../lib/date'
-import { formatMoney, formatMoneyShort } from '../../lib/money'
+import { formatLongDate, formatShort, greeting } from '../../lib/date'
+import { usePhoto } from '../../lib/photos'
 import { quoteOfTheDay } from '../../lib/quotes'
-import { computeStreak, dayScore, dueHabits, habitStreak, isDone, monthSummary, spentOn } from '../../lib/stats'
+import { upcomingEvents } from '../../lib/review'
+import { computeStreak, dayScore, dueHabits, habitStreak, isDone } from '../../lib/stats'
 import type { Habit } from '../../lib/types'
 import type { TabId } from '../../components/layout/tabs'
 import type { AuthMode } from '../../components/AuthSheet'
 import { useCloud } from '../../state/CloudContext'
 import { useApp } from '../../state/AppContext'
-import { TransactionSheet, type TxSheetState } from '../finance/TransactionSheet'
 import { WeeklyGoalsCard } from '../goals/WeeklyGoalsCard'
 import { HabitSheet } from '../habits/HabitSheet'
 import { useHabitToggle } from '../habits/useHabitToggle'
-import { FocusCard } from './Focus'
+import { FocusOverlay } from './Focus'
 import { TasksCard } from './TasksCard'
-import { BreathCard, EventsCard, IntentionsCard, SleepCard } from './Wellbeing'
+import { BreathOverlay } from './Wellbeing'
 
 export function TodayView({ go, onAuth }: { go: (tab: TabId) => void; onAuth: (m: AuthMode) => void }) {
   return (
     <>
       <Greeting />
       <CloudNudge onAuth={onAuth} />
-      <div className="mt-6 grid gap-4 lg:grid-cols-2 lg:items-start">
+      <UpcomingStrip onOpen={() => go('metas')} />
+      <div className="mt-5 grid gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
           <DayScoreCard />
-          <IntentionsCard />
           <HabitsTodayCard onManage={() => go('habitos')} />
           <TasksCard />
-          <WeeklyGoalsCard compact onMore={() => go('metas')} />
         </div>
         <div className="space-y-4">
-          <MoodCard onJournal={() => go('tu')} />
-          <EventsCard />
-          <WaterCard />
-          <SleepCard />
-          <FocusCard />
-          <BreathCard />
-          <MoneyTodayCard onMore={() => go('dinero')} />
+          <DiaryTodayCard onWrite={() => go('diario')} />
+          <WeeklyGoalsCard compact onMore={() => go('metas')} />
+          <WellbeingCard />
         </div>
       </div>
     </>
+  )
+}
+
+/* ---------- Cabecera: saludo, inspiración y tu porqué ---------- */
+
+function Greeting() {
+  const { data, now } = useApp()
+  const name = data.settings.userName
+  const why = data.settings.why
+  return (
+    <header className="animate-fade-up">
+      <p className="text-[13px] font-medium text-muted">{formatLongDate(now)}</p>
+      <h1 className="mt-1 text-[30px] font-extrabold leading-tight tracking-tight text-ink sm:text-[36px]">
+        {greeting(now)}
+        {name && (
+          <>
+            , <span className="bg-gradient-to-r from-lavender to-accent-deep bg-clip-text text-transparent">{name}</span>
+          </>
+        )}
+        <span className="ml-2 inline-block origin-bottom animate-wave">✨</span>
+      </h1>
+      <p className="mt-2 text-[15px] font-medium italic text-lavender-dark/90">“{quoteOfTheDay(now)}”</p>
+      {why && (
+        <p className="mt-3 inline-flex max-w-full items-start gap-2 rounded-2xl bg-surface/70 px-3.5 py-2 text-[13px] text-ink ring-1 ring-black/[0.04]">
+          <span className="shrink-0 font-bold text-lavender-dark">Mi porqué:</span>
+          <span className="min-w-0">{why}</span>
+        </p>
+      )}
+    </header>
   )
 }
 
@@ -73,25 +97,27 @@ function CloudNudge({ onAuth }: { onAuth: (m: AuthMode) => void }) {
   )
 }
 
-function Greeting() {
-  const { data, now } = useApp()
-  const name = data.settings.userName
+/** Fechas importantes de los próximos 7 días, en una franja discreta. */
+function UpcomingStrip({ onOpen }: { onOpen: () => void }) {
+  const { data, today } = useApp()
+  const soon = upcomingEvents(data, today).filter((x) => x.daysLeft <= 7)
+  if (!soon.length) return null
   return (
-    <header className="animate-fade-up">
-      <p className="text-[13px] font-medium text-muted">{formatLongDate(now)}</p>
-      <h1 className="mt-1 text-[30px] font-extrabold leading-tight tracking-tight text-ink sm:text-[36px]">
-        {greeting(now)}
-        {name && (
-          <>
-            , <span className="bg-gradient-to-r from-lavender to-accent-deep bg-clip-text text-transparent">{name}</span>
-          </>
-        )}
-        <span className="ml-2 inline-block origin-bottom animate-wave">✨</span>
-      </h1>
-      <p className="mt-2 text-[15px] font-medium italic text-lavender-dark/90">“{quoteOfTheDay(now)}”</p>
-    </header>
+    <div className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:px-0">
+      {soon.map(({ event, next, daysLeft }) => (
+        <button key={event.id} onClick={onOpen} className="flex shrink-0 animate-fade-up items-center gap-2.5 rounded-full bg-surface py-1.5 pl-1.5 pr-4 ring-1 ring-lavender/25 transition hover:ring-lavender/60">
+          <span className="grid h-8 w-8 place-items-center rounded-full bg-lilac text-lg">{event.emoji}</span>
+          <span className="text-left leading-tight">
+            <span className="block text-[13px] font-bold text-ink">{event.title}</span>
+            <span className="block text-[11px] font-semibold text-lavender-dark">{daysLeft === 0 ? '¡Es hoy!' : `en ${daysLeft} ${daysLeft === 1 ? 'día' : 'días'} · ${formatShort(next)}`}</span>
+          </span>
+        </button>
+      ))}
+    </div>
   )
 }
+
+/* ---------- Puntuación del día ---------- */
 
 function DayScoreCard() {
   const { data, today } = useApp()
@@ -121,14 +147,13 @@ function DayScoreCard() {
           )}
         </div>
       </div>
-      <div className="relative mt-5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {parts.map((p, i) => {
+      <div className={`relative mt-5 grid gap-2 ${parts.length === 3 ? 'grid-cols-3' : 'grid-cols-2'}`}>
+        {parts.map((p) => {
           const complete = p.done >= p.total
-          const lastOdd = parts.length % 2 === 1 && i === parts.length - 1
           return (
-            <div key={p.key} className={`rounded-2xl px-3 py-2.5 transition-colors ${complete ? 'bg-mint-soft' : 'bg-cream'} ${lastOdd ? 'col-span-2 sm:col-span-1' : ''}`}>
+            <div key={p.key} className={`rounded-2xl px-3 py-2.5 transition-colors ${complete ? 'bg-mint-soft' : 'bg-cream'}`}>
               <p className={`text-[11px] font-semibold ${complete ? 'text-mint-dark' : 'text-muted'}`}>{p.label}</p>
-              <p className="text-[15px] font-bold tabular-nums text-ink">{p.key === 'mood' ? (complete ? MOODS[(data.journal[today]?.mood ?? 3) - 1].emoji : '—') : `${p.done}/${p.total}`}</p>
+              <p className="text-[15px] font-bold tabular-nums text-ink">{p.key === 'diary' ? (complete ? '✍️ Hecho' : '—') : `${p.done}/${p.total}`}</p>
             </div>
           )
         })}
@@ -137,22 +162,7 @@ function DayScoreCard() {
   )
 }
 
-function MoodCard({ onJournal }: { onJournal: () => void }) {
-  const { data, today, actions } = useApp()
-  const toast = useToast()
-  const mood = data.journal[today]?.mood
-  return (
-    <Card eyebrow="CHECK-IN" title="¿Cómo te sientes hoy?" icon={<Smile size={19} />} right={mood && <LinkButton onClick={onJournal}>Diario →</LinkButton>}>
-      <MoodPicker
-        value={mood}
-        onChange={(m) => {
-          if (!mood) toast({ emoji: MOODS[m - 1].emoji, message: 'Ánimo registrado. Gracias por escucharte.' })
-          actions.setMood(m)
-        }}
-      />
-    </Card>
-  )
-}
+/* ---------- Hábitos ---------- */
 
 function HabitsTodayCard({ onManage }: { onManage: () => void }) {
   const { data, today } = useApp()
@@ -163,22 +173,14 @@ function HabitsTodayCard({ onManage }: { onManage: () => void }) {
   const allDone = due.length > 0 && done === due.length
 
   return (
-    <Card
-      eyebrow="DAILY HABITS"
-      title="Hábitos de hoy"
-      icon={<Leaf size={19} />}
-      right={due.length > 0 ? <Pill success={allDone}>{done}/{due.length}</Pill> : undefined}
-    >
+    <Card eyebrow="DAILY HABITS" title="Hábitos diarios" icon={<Leaf size={19} />} right={due.length > 0 ? <Pill success={allDone}>{done}/{due.length}</Pill> : undefined}>
       {due.length > 0 && (
         <div className="mb-3">
           <ProgressBar value={done / due.length} label="Hábitos completados hoy" />
         </div>
       )}
-
-      {data.habits.length === 0 ? (
-        <EmptyState icon={<Sparkles size={20} />} title="Crea tu primer hábito" text="Algo pequeño que quieras hacer cada día." />
-      ) : due.length === 0 ? (
-        <EmptyState icon={<Leaf size={20} />} title="Hoy toca descansar" text="Ningún hábito programado para hoy. ¡Disfruta!" />
+      {due.length === 0 ? (
+        <EmptyState icon={<Sparkles size={20} />} title="Crea tu primer hábito" text="Algo pequeño que quieras hacer todos los días." />
       ) : (
         <ul className="-mx-2">
           {due.map((h) => (
@@ -186,14 +188,13 @@ function HabitsTodayCard({ onManage }: { onManage: () => void }) {
           ))}
         </ul>
       )}
-
       <div className="mt-3 flex gap-2">
         <Button variant="ghost" className="h-11 flex-1 text-[14px]" onClick={() => setCreating(true)}>
           <Plus size={16} /> Nuevo
         </Button>
         {data.habits.length > 0 && (
           <Button variant="ghost" className="h-11 flex-1 text-[14px]" onClick={onManage}>
-            Gestionar
+            Ver historial
           </Button>
         )}
       </div>
@@ -215,91 +216,134 @@ function HabitRow({ habit, done, streak, onToggle }: { habit: Habit; done: boole
   )
 }
 
-function WaterCard() {
+/* ---------- Tu día (diario) ---------- */
+
+function DiaryTodayCard({ onWrite }: { onWrite: () => void }) {
   const { data, today, actions } = useApp()
   const toast = useToast()
-  const goal = data.settings.waterGoal
-  const value = data.water[today] ?? 0
-
-  const set = (v: number) => {
-    if (v >= goal && value < goal) toast({ emoji: '💧', message: '¡Hidratación del día completada!' })
-    actions.setWater(v)
-  }
+  const entry = data.journal[today]
+  const url = usePhoto(entry?.photo)
+  const wrote = !!entry?.note.trim()
 
   return (
-    <Card
-      eyebrow="HYDRATION"
-      title="Agua"
-      icon={<Droplet size={19} />}
-      right={
-        <span className={`text-[13px] font-bold tabular-nums ${value >= goal ? 'text-mint-dark' : 'text-lavender-dark'}`}>
-          {value}/{goal} vasos
-        </span>
-      }
-    >
-      <div className="flex items-center gap-2">
-        <button onClick={() => set(value - 1)} disabled={value === 0} aria-label="Quitar un vaso" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-cream text-ink transition hover:bg-lilac/60 disabled:opacity-30">
-          <Minus size={16} />
+    <Card eyebrow="JOURNAL" title="Tu día" icon={<PenLine size={19} />}>
+      <p className="-mt-1 mb-2 text-[13px] font-semibold text-ink">¿Cómo te sientes?</p>
+      <MoodPicker
+        value={entry?.mood}
+        onChange={(m) => {
+          if (!entry?.mood) toast({ emoji: MOODS[m - 1].emoji, message: 'Ánimo registrado. Gracias por escucharte.' })
+          actions.setMood(m)
+        }}
+      />
+      {(wrote || url) && (
+        <button onClick={onWrite} className="mt-4 flex w-full gap-3 rounded-2xl bg-cream p-3 text-left transition hover:bg-lilac/40">
+          {url && <img src={url} alt="" className="h-16 w-16 shrink-0 rounded-xl object-cover" />}
+          <p className="line-clamp-3 text-[14px] leading-snug text-ink">{wrote ? entry!.note : 'Foto del día guardada 📸'}</p>
         </button>
-        <div className={`flex flex-1 ${Math.max(goal, value) > 8 ? 'flex-wrap justify-center' : 'justify-between'}`}>
-          {Array.from({ length: Math.max(goal, value) }, (_, i) => {
-            const filled = i < value
-            return (
-              <button
-                key={i}
-                onClick={() => set(filled && i === value - 1 ? i : i + 1)}
-                aria-label={`${i + 1} vasos`}
-                className={`grid h-9 w-[26px] place-items-center transition active:scale-90 ${filled ? 'text-sky-400' : 'text-black/10 hover:text-sky-200'}`}
-              >
-                <Droplet size={24} fill="currentColor" strokeWidth={1.5} className={filled ? 'animate-pop' : ''} />
-              </button>
-            )
-          })}
-        </div>
-        <button onClick={() => set(value + 1)} aria-label="Añadir un vaso" className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-sky-100 text-sky-500 transition hover:bg-sky-200 active:scale-90">
-          <Plus size={16} strokeWidth={2.5} />
-        </button>
-      </div>
+      )}
+      <Button variant={wrote ? 'ghost' : 'primary'} className="mt-4 w-full" onClick={onWrite}>
+        <PenLine size={16} /> {wrote ? 'Seguir escribiendo' : 'Escribir cómo fue mi día'}
+      </Button>
     </Card>
   )
 }
 
-function MoneyTodayCard({ onMore }: { onMore: () => void }) {
-  const { data, today } = useApp()
-  const [sheet, setSheet] = useState<TxSheetState>(null)
-  const spentToday = spentOn(data, today)
-  const m = monthSummary(data, monthOf(today))
-  const budget = data.settings.monthlyBudget
+/* ---------- Bienestar: agua, sueño, Focus y respirar en una sola tarjeta ---------- */
+
+function WellbeingCard() {
+  const { data, today, actions } = useApp()
+  const toast = useToast()
+  const [focus, setFocus] = useState(false)
+  const [breath, setBreath] = useState(false)
+  const water = data.water[today] ?? 0
+  const goal = data.settings.waterGoal
+  const sleep = data.sleep[today]
+  const focusMin = data.focus[today] ?? 0
+  const mindful = data.mindful[today] ?? 0
+
+  const setWater = (v: number) => {
+    if (v >= goal && water < goal) toast({ emoji: '💧', message: '¡Hidratación del día completada!' })
+    actions.setWater(v)
+  }
+
+  const tile = 'rounded-2xl bg-cream p-3'
+  const stepBtn = 'grid h-8 w-8 place-items-center rounded-full bg-surface text-ink shadow-sm transition active:scale-90 disabled:opacity-30'
 
   return (
-    <Card eyebrow="MONEY" title="Dinero" icon={<Wallet size={19} />} right={<LinkButton onClick={onMore}>Ver todo</LinkButton>}>
+    <Card eyebrow="WELLBEING" title="Bienestar" icon={<Sparkles size={19} />}>
       <div className="grid grid-cols-2 gap-2">
-        <div className="rounded-2xl bg-cream px-3.5 py-3">
-          <p className="text-[12px] text-muted">Gastado hoy</p>
-          <p className="text-lg font-extrabold tabular-nums text-ink">{formatMoney(spentToday)}</p>
-        </div>
-        <div className="rounded-2xl bg-cream px-3.5 py-3">
-          <p className="text-[12px] text-muted">Balance del mes</p>
-          <p className={`text-lg font-extrabold tabular-nums ${m.balance < 0 ? 'text-rose-500' : 'text-ink'}`}>{formatMoneyShort(m.balance)}</p>
-        </div>
-      </div>
-      {budget > 0 && (
-        <div className="mt-3">
-          <ProgressBar value={m.expense / budget} label="Presupuesto del mes usado" />
-          <p className="mt-1 text-[12px] text-muted">
-            {formatMoneyShort(m.expense)} de {formatMoneyShort(budget)} de presupuesto
+        <div className={tile}>
+          <p className="text-[12px] font-semibold text-muted">💧 Agua</p>
+          <p className={`text-[20px] font-extrabold tabular-nums ${water >= goal ? 'text-mint-dark' : 'text-ink'}`}>
+            {water}
+            <span className="text-[13px] font-bold text-muted">/{goal}</span>
           </p>
+          <div className="mt-1 flex gap-1.5">
+            <button className={stepBtn} onClick={() => setWater(water - 1)} disabled={water === 0} aria-label="Quitar un vaso">
+              <Minus size={14} />
+            </button>
+            <button className={`${stepBtn} !bg-sky-100 text-sky-500`} onClick={() => setWater(water + 1)} aria-label="Añadir un vaso">
+              <Plus size={14} />
+            </button>
+          </div>
         </div>
-      )}
-      <div className="mt-3 grid grid-cols-2 gap-2">
-        <Button variant="dark" className="h-11 text-[14px]" onClick={() => setSheet({ type: 'expense' })}>
-          <Minus size={16} /> Gasto
-        </Button>
-        <Button variant="ghost" className="h-11 bg-mint-soft text-[14px] text-mint-dark hover:bg-mint/25" onClick={() => setSheet({ type: 'income' })}>
-          <Plus size={16} /> Ingreso
-        </Button>
+        <div className={tile}>
+          <p className="flex items-center gap-1 text-[12px] font-semibold text-muted">
+            <Moon size={12} /> Sueño
+          </p>
+          <p className={`text-[20px] font-extrabold tabular-nums ${sleep !== undefined && sleep >= data.settings.sleepGoal ? 'text-mint-dark' : 'text-ink'}`}>
+            {sleep === undefined ? '—' : String(sleep).replace('.', ',')}
+            <span className="text-[13px] font-bold text-muted"> h</span>
+          </p>
+          <div className="mt-1 flex gap-1.5">
+            <button className={stepBtn} onClick={() => actions.setSleep((sleep ?? 7.5) - 0.5)} aria-label="Media hora menos de sueño">
+              <Minus size={14} />
+            </button>
+            <button className={stepBtn} onClick={() => actions.setSleep(sleep === undefined ? 7 : sleep + 0.5)} aria-label="Media hora más de sueño">
+              <Plus size={14} />
+            </button>
+          </div>
+        </div>
+        <button className={`${tile} text-left transition hover:bg-lilac/50 active:scale-[0.98]`} onClick={() => setFocus(true)}>
+          <p className="flex items-center gap-1 text-[12px] font-semibold text-muted">
+            <Headphones size={12} /> Focus
+          </p>
+          <p className="text-[20px] font-extrabold tabular-nums text-ink">
+            {focusMin}
+            <span className="text-[13px] font-bold text-muted"> min</span>
+          </p>
+          <p className="mt-1 text-[12px] font-bold text-lavender-dark">Empezar {data.settings.focusMinutes} min →</p>
+        </button>
+        <button className={`${tile} text-left transition hover:bg-lilac/50 active:scale-[0.98]`} onClick={() => setBreath(true)}>
+          <p className="flex items-center gap-1 text-[12px] font-semibold text-muted">
+            <Wind size={12} /> Respirar
+          </p>
+          <p className="text-[20px] font-extrabold tabular-nums text-ink">
+            {mindful}
+            <span className="text-[13px] font-bold text-muted"> min</span>
+          </p>
+          <p className="mt-1 text-[12px] font-bold text-lavender-dark">Respirar 2 min →</p>
+        </button>
       </div>
-      <TransactionSheet state={sheet} onClose={() => setSheet(null)} />
+      {focus && (
+        <FocusOverlay
+          minutes={data.settings.focusMinutes}
+          task={data.tasks.find((t) => !t.done && t.important)?.text ?? data.tasks.find((t) => !t.done)?.text}
+          onFinish={(m) => {
+            if (m > 0) actions.addFocus(m)
+            setFocus(false)
+          }}
+        />
+      )}
+      {breath && (
+        <BreathOverlay
+          minutes={2}
+          onFinish={(m) => {
+            if (m > 0) actions.addMindful(m)
+            setBreath(false)
+          }}
+        />
+      )}
     </Card>
   )
 }

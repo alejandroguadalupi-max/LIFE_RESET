@@ -23,21 +23,21 @@ export function WeeklyGoalsCard({ compact, onMore }: { compact?: boolean; onMore
     if (!g.done) {
       if (doneCount + 1 === goals.length) {
         celebrate()
-        toast({ emoji: '🏆', message: '¡Todos tus objetivos de la semana cumplidos!' })
+        toast({ emoji: '🏆', message: '¡Todos tus propósitos de la semana cumplidos!' })
       } else toast({ emoji: '🎯', message: '¡Objetivo semanal conseguido!' })
     }
     actions.toggleGoal(g.id)
   }
 
   const remove = async (g: Goal) => {
-    const ok = await confirm({ title: `¿Eliminar “${g.text}”?`, message: 'Este objetivo semanal se borrará.', confirmLabel: 'Eliminar', danger: true })
+    const ok = await confirm({ title: `¿Eliminar “${g.text}”?`, message: 'Este propósito se borrará.', confirmLabel: 'Eliminar', danger: true })
     if (ok) actions.deleteGoal(g.id)
   }
 
   return (
     <Card
-      eyebrow="WEEKLY GOALS"
-      title="Objetivos de la semana"
+      eyebrow="WEEKLY INTENTIONS"
+      title="Propósitos de la semana"
       icon={<Target size={19} />}
       right={compact && onMore ? <LinkButton onClick={onMore}>Ver metas</LinkButton> : goals.length > 0 && <Pill success={doneCount === goals.length}>{doneCount}/{goals.length}</Pill>}
     >
@@ -48,20 +48,20 @@ export function WeeklyGoalsCard({ compact, onMore }: { compact?: boolean; onMore
       )}
 
       {goals.length === 0 ? (
-        <EmptyState icon={<Trophy size={20} />} title="Elige hasta 3 objetivos" text="Ej.: hacer ejercicio 3 veces, leer un libro, ahorrar 50 €." />
+        <EmptyState icon={<Trophy size={20} />} title="Elige hasta 3 propósitos" text="Lo que haría que esta semana mereciera la pena: terminar un libro, ir 3 veces al gym, llamar a tus abuelos…" />
       ) : (
         <ul className="-mx-2">
           {goals.map((g) => (
-            <ItemRow key={g.id} kind="objetivo" text={g.text} done={g.done} onToggle={() => toggle(g)} onEdit={(text) => actions.editGoal(g.id, text)} onDelete={() => remove(g)} />
+            <ItemRow key={g.id} kind="propósito" text={g.text} done={g.done} onToggle={() => toggle(g)} onEdit={(text) => actions.editGoal(g.id, text)} onDelete={() => remove(g)} />
           ))}
         </ul>
       )}
 
       <div className="mt-3">
         {goals.length < MAX_GOALS ? (
-          <AddInput placeholder="Nuevo objetivo semanal…" label="Añadir objetivo" onAdd={actions.addGoal} />
+          <AddInput placeholder="Nuevo propósito para esta semana…" label="Añadir propósito" onAdd={actions.addGoal} />
         ) : (
-          !compact && <p className="rounded-2xl bg-cream px-4 py-3 text-center text-[13px] text-muted">3 de 3 objetivos. Enfócate en lo importante ✨</p>
+          !compact && <p className="rounded-2xl bg-cream px-4 py-3 text-center text-[13px] text-muted">3 de 3 propósitos. Enfócate en lo importante ✨</p>
         )}
       </div>
     </Card>

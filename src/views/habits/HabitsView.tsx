@@ -78,7 +78,7 @@ export function HabitsView() {
           </Button>
         </Card>
       ) : (
-        <div className="grid gap-3 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
           {dueToday.map((h) => (
             <HabitCard key={h.id} habit={h} onOpen={() => setSheet({ habit: h })} />
           ))}

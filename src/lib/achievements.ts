@@ -69,22 +69,31 @@ export const BADGES: Badge[] = [
   { id: 'habitos-500', emoji: '🏔️', title: 'Cima', text: 'Completa 500 hábitos', progress: (d) => [totalHabitCompletions(d), 500] },
   { id: 'dia-perfecto', emoji: '🌟', title: 'Día perfecto', text: 'Todos tus hábitos de un día', progress: (d) => [Math.min(1, perfectHabitDays(d).length), 1] },
   { id: 'semana-perfecta', emoji: '👑', title: 'Semana perfecta', text: '7 días seguidos con todos tus hábitos', progress: (d) => [longestRun(perfectHabitDays(d)), 7] },
-  { id: 'proposito-1', emoji: '🎯', title: 'Con intención', text: 'Cumple un propósito del día', progress: (d) => [Math.min(1, countIntentions(d)), 1] },
-  { id: 'proposito-21', emoji: '🧭', title: 'Rumbo claro', text: 'Cumple 21 propósitos', progress: (d) => [countIntentions(d), 21] },
+  { id: 'diario-1', emoji: '✍️', title: 'Querido diario', text: 'Cuenta cómo fue tu día', progress: (d) => [Math.min(1, diaryDays(d)), 1] },
+  { id: 'diario-30', emoji: '📚', title: 'Tu propia historia', text: 'Escribe tu diario 30 días', progress: (d) => [diaryDays(d), 30] },
+  { id: 'foto-1', emoji: '📸', title: 'Un recuerdo', text: 'Sube la foto de un día', progress: (d) => [Math.min(1, photoDays(d)), 1] },
+  { id: 'fotos-30', emoji: '🎞️', title: 'Álbum de tu vida', text: '30 días con foto', progress: (d) => [photoDays(d), 30] },
+  { id: 'proposito-semana', emoji: '🎯', title: 'Semana con rumbo', text: 'Cumple tus propósitos de una semana', progress: (d) => [Math.min(1, fullGoalWeeks(d)), 1] },
   { id: 'focus-60', emoji: '🎧', title: 'Primera hora', text: '60 minutos de Focus', progress: (d) => [sum(d.focus), 60] },
   { id: 'focus-600', emoji: '🧠', title: 'Mente láser', text: '10 horas de Focus', progress: (d) => [sum(d.focus), 600] },
   { id: 'zen', emoji: '🫧', title: 'Modo zen', text: '10 minutos respirando', progress: (d) => [sum(d.mindful), 10] },
   { id: 'agua-7', emoji: '💧', title: 'Bien hidratado', text: '7 días cumpliendo tu meta de agua', progress: (d) => [count(d.water, (v) => v >= d.settings.waterGoal), 7] },
   { id: 'sueno-7', emoji: '😴', title: 'Bello durmiente', text: '7 noches durmiendo tu objetivo', progress: (d) => [count(d.sleep, (v) => v >= d.settings.sleepGoal), 7] },
   { id: 'animo-30', emoji: '🌈', title: 'Te escuchas', text: 'Registra tu ánimo 30 días', progress: (d) => [Object.values(d.journal).filter((j) => j.mood).length, 30] },
-  { id: 'diario-7', emoji: '📔', title: 'Querido diario', text: 'Escribe en tu diario 7 días', progress: (d) => [Object.values(d.journal).filter((j) => j.note.trim() || j.gratitude.some((g) => g.trim())).length, 7] },
+  { id: 'diario-7', emoji: '📔', title: 'Una semana escrita', text: 'Escribe en tu diario 7 días', progress: (d) => [diaryDays(d), 7] },
   { id: 'meta-vida', emoji: '🏆', title: 'Sueño cumplido', text: 'Completa una meta de vida', progress: (d) => [Math.min(1, d.lifeGoals.filter((g) => g.done).length), 1] },
   { id: 'hucha', emoji: '🐷', title: 'Hucha llena', text: 'Completa una hucha de ahorro', progress: (d) => [Math.min(1, d.savings.filter((s) => s.saved >= s.target).length), 1] },
-  { id: 'finanzas-30', emoji: '📊', title: 'Cuentas claras', text: 'Apunta 30 movimientos', progress: (d) => [d.transactions.length, 30] },
+  { id: 'sin-gastos-7', emoji: '🧘‍♀️', title: 'Cartera zen', text: '7 días sin gastar', progress: (d) => [d.noSpend.length, 7] },
+  { id: 'deseo-resistido', emoji: '🛡️', title: 'Voluntad de hierro', text: 'Descarta un capricho tras esperar', progress: (d) => [Math.min(1, d.wishes.filter((w) => w.status === 'skipped').length), 1] },
 ]
 
-function countIntentions(d: AppData) {
-  return Object.values(d.intentions).reduce((n, list) => n + list.filter((i) => i.done).length, 0)
+const diaryDays = (d: AppData) => Object.values(d.journal).filter((j) => j.note.trim()).length
+const photoDays = (d: AppData) => Object.values(d.journal).filter((j) => j.photo).length
+/** Semanas pasadas con 3 propósitos cumplidos (o la actual si ya están todos). */
+function fullGoalWeeks(d: AppData) {
+  const past = Object.values(d.goalLog).filter((list) => list.length >= 3).length
+  const now = d.goals.length >= 3 && d.goals.every((g) => g.done) ? 1 : 0
+  return past + now
 }
 
 export function badgeStates(data: AppData, today: DateKey) {

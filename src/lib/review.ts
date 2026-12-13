@@ -11,6 +11,8 @@ export interface WeekStats {
   habitsDone: number
   tasksDone: number
   intentionsDone: number
+  diaryDays: number
+  goalsDone: number
   focusMin: number
   mindfulMin: number
   activeDays: number
@@ -29,6 +31,7 @@ export function weekStats(data: AppData, start: DateKey, until: DateKey): WeekSt
   let activeDays = 0
   let intentionsDone = 0
   let spent = 0
+  let diaryDays = 0
   const moods: number[] = []
   const sleeps: number[] = []
   let bestDay: WeekStats['bestDay'] = null
@@ -42,13 +45,14 @@ export function weekStats(data: AppData, start: DateKey, until: DateKey): WeekSt
     if (a > 0) activeDays++
     if (a > 0 && (!bestDay || a > bestDay.actions)) bestDay = { day: d, label: WEEKDAY_NAMES[(fromKey(d).getDay() + 6) % 7], actions: a }
     intentionsDone += (data.intentions[d] ?? []).filter((i) => i.done).length
+    if (data.journal[d]?.note.trim()) diaryDays++
     const m = data.journal[d]?.mood
     if (m) moods.push(m)
     if (data.sleep[d] !== undefined) sleeps.push(data.sleep[d])
   }
   const set = new Set(days)
   for (const t of data.transactions) if (t.type === 'expense' && set.has(t.date)) spent += t.amount
-  const tasksDone = data.tasks.filter((t) => t.done && t.completedOn && set.has(t.completedOn)).length
+  const tasksDone = data.tasks.filter((t) => t.done && t.completedOn && set.has(t.completedOn)).length + days.reduce((n, d) => n + (data.taskLog[d]?.length ?? 0), 0)
   const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null)
   return {
     start,
@@ -57,6 +61,8 @@ export function weekStats(data: AppData, start: DateKey, until: DateKey): WeekSt
     habitsDone: done,
     tasksDone,
     intentionsDone,
+    diaryDays,
+    goalsDone: (data.goalLog[start] ?? []).length + (data.goalsWeek === start ? data.goals.filter((g) => g.done).length : 0),
     focusMin,
     mindfulMin,
     activeDays,

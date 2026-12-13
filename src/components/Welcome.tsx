@@ -9,8 +9,8 @@ import { Button, inputCls, Modal } from './ui'
 const STEPS = [
   ['🌿', 'Hábitos y tareas de cada día'],
   ['🎯', 'Metas para tu semana y tu vida'],
-  ['💰', 'Tu dinero, claro y bajo control'],
-  ['📔', 'Diario, ánimo y tu progreso real'],
+  ['📸', 'Tu diario con una foto cada día'],
+  ['🏆', 'Logros, niveles y tu progreso real'],
 ]
 
 export function Welcome({ onAuth }: { onAuth: (m: AuthMode) => void }) {

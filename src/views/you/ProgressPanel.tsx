@@ -34,7 +34,7 @@ export function ProgressPanel() {
   const maxActivity = Math.max(1, ...Object.values(data.activity))
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
       <div className="space-y-4">
         <LevelCard />
         {/* Racha */}
@@ -51,7 +51,7 @@ export function ProgressPanel() {
           <p className="mt-4 flex items-center gap-1.5 text-[13px] text-ink/70">
             <Trophy size={14} /> Mejor racha: <b className="text-ink">{best} {best === 1 ? 'día' : 'días'}</b>
           </p>
-          <p className="mt-1 text-[12px] text-ink/60">Suma un día cada vez que haces al menos una cosa: un hábito, una tarea, registrar tu ánimo o un gasto…</p>
+          <p className="mt-1 text-[12px] text-ink/60">Suma un día cada vez que haces al menos una cosa: un hábito, una tarea, escribir tu diario…</p>
         </section>
 
         <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:grid-cols-2">

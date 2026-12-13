@@ -36,8 +36,7 @@ export function HabitSheet({ open, habit, onClose }: { open: boolean; habit?: Ha
     setDays(habit?.days ?? ALL_DAYS)
   }, [open, habit])
 
-  const toggleDay = (d: number) => setDays((cur) => (cur.includes(d) ? cur.filter((x) => x !== d) : [...cur, d].sort()))
-  const valid = name.trim().length > 0 && days.length > 0
+  const valid = name.trim().length > 0
 
   const save = () => {
     if (!valid) return
@@ -104,37 +103,6 @@ export function HabitSheet({ open, habit, onClose }: { open: boolean; habit?: Ha
               </button>
             ))}
           </div>
-        </div>
-
-        <div className="mt-4">
-          <Label>¿Qué días?</Label>
-          <div className="flex gap-1.5">
-            {WEEKDAY_LETTERS.map((l, i) => (
-              <button
-                type="button"
-                key={l}
-                onClick={() => toggleDay(i)}
-                aria-pressed={days.includes(i)}
-                aria-label={`Día ${l}`}
-                className={`h-10 flex-1 rounded-xl text-sm font-bold transition active:scale-95 ${days.includes(i) ? 'bg-lavender text-white' : 'bg-cream text-muted hover:bg-lilac/60'}`}
-              >
-                {l}
-              </button>
-            ))}
-          </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {PRESETS.map((p) => (
-              <button
-                type="button"
-                key={p.label}
-                onClick={() => setDays(p.days)}
-                className="rounded-full bg-cream px-3 py-1.5 text-[12px] font-semibold text-muted transition hover:bg-lilac/60 hover:text-lavender-dark"
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          {days.length === 0 && <p className="mt-2 text-[12px] text-rose-500">Elige al menos un día.</p>}
         </div>
 
         {habit && stats && (

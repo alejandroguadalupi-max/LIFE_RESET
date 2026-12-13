@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Download, Minus, Monitor, Moon, Plus, RotateCcw, Sun, Upload } from 'lucide-react'
 import { todayKey } from '../lib/date'
 import { normalize } from '../lib/logic'
-import { parseAmount } from '../lib/money'
 import type { Accent, AppData, Theme } from '../lib/types'
 import { useApp } from '../state/AppContext'
 import { useCloud } from '../state/CloudContext'
@@ -29,13 +28,11 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
   const fileRef = useRef<HTMLInputElement>(null)
   const s = data.settings
   const [name, setName] = useState(s.userName)
-  const [budget, setBudget] = useState('')
 
   useEffect(() => {
     if (!open) return
     setName(s.userName)
-    setBudget(s.monthlyBudget ? (s.monthlyBudget / 100).toString().replace('.', ',') : '')
-  }, [open, s.userName, s.monthlyBudget])
+  }, [open, s.userName])
 
   const exportData = () => {
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
@@ -129,6 +126,20 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
       </div>
 
       <div className="mt-5">
+      <Label>Mi porqué</Label>
+      <textarea
+        defaultValue={s.why}
+        key={open ? 'why-open' : 'why-closed'}
+        onBlur={(e) => actions.updateSettings({ why: e.target.value })}
+        maxLength={140}
+        rows={2}
+        placeholder="¿Para qué haces todo esto? Ej.: Ser la mejor versión de mí para mi familia."
+        className={`${inputCls} resize-none`}
+      />
+      <p className="mt-1 text-[11px] text-muted">Aparecerá cada día en tu pantalla de inicio para recordártelo.</p>
+      </div>
+
+      <div className="mt-5">
       <Label>Tu nombre</Label>
       <input
         value={name}
@@ -152,20 +163,6 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
         <div className="flex items-center justify-between gap-3">
           <span className="text-[14px] font-medium text-ink">🎧 Focus por defecto (min)</span>
           {stepper(s.focusMinutes, (v) => actions.updateSettings({ focusMinutes: v }), 'minutos', 5)}
-        </div>
-        <div>
-          <span className="text-[14px] font-medium text-ink">💰 Presupuesto mensual (€)</span>
-          <input
-            value={budget}
-            onChange={(e) => setBudget(e.target.value)}
-            onBlur={() => {
-              const cents = budget.trim() ? parseAmount(budget) : 0
-              if (cents !== null) actions.updateSettings({ monthlyBudget: cents })
-            }}
-            inputMode="decimal"
-            placeholder="Sin presupuesto"
-            className={`${inputCls} mt-1.5 bg-surface`}
-          />
         </div>
       </div>
 

@@ -6,19 +6,21 @@ import { AuthSheet, NewPasswordSheet, type AuthMode } from './components/AuthShe
 import { SettingsSheet } from './components/SettingsSheet'
 import { BadgeWatcher, QuickAdd } from './components/QuickAdd'
 import { ThemeManager } from './components/ThemeManager'
+import { EventsPopup } from './components/EventsPopup'
 import { useToast } from './components/ui'
 import { Welcome } from './components/Welcome'
 import { dayScore } from './lib/stats'
 import { useApp } from './state/AppContext'
 import { useCloud } from './state/CloudContext'
-import { FinanceView } from './views/finance/FinanceView'
-import { GoalsView } from './views/goals/GoalsView'
+import { DiaryView } from './views/diary/DiaryView'
+import { MetasView } from './views/goals/MetasView'
 import { HabitsView } from './views/habits/HabitsView'
 import { TodayView } from './views/today/TodayView'
 import { YouView } from './views/you/YouView'
 
 const readHash = (): TabId => {
   const h = window.location.hash.slice(1)
+  if (h === 'dinero') return 'metas' // enlace antiguo
   return isTab(h) ? h : 'hoy'
 }
 
@@ -50,15 +52,16 @@ export default function App() {
         <div key={tab} className="pt-3">
           {tab === 'hoy' && <TodayView go={go} onAuth={setAuth} />}
           {tab === 'habitos' && <HabitsView />}
-          {tab === 'metas' && <GoalsView />}
-          {tab === 'dinero' && <FinanceView />}
+          {tab === 'diario' && <DiaryView />}
+          {tab === 'metas' && <MetasView />}
           {tab === 'tu' && <YouView />}
         </div>
       </main>
       <TabBar tab={tab} onTab={go} />
       <PerfectDayWatcher />
       <ThemeManager />
-      {data.onboarded && <QuickAdd />}
+      {data.onboarded && <QuickAdd go={go} />}
+      <EventsPopup />
       <BadgeWatcher />
       <SettingsSheet open={settings} onClose={() => setSettings(false)} onAuth={setAuth} />
       {!data.onboarded && !auth && !cloud.loading && <Welcome onAuth={setAuth} />}

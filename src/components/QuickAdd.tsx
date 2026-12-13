@@ -1,29 +1,33 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CalendarHeart, CheckSquare, Compass, Droplet, Headphones, Leaf, Minus, Plus, TrendingUp, Wind } from 'lucide-react'
-import { MAX_INTENTIONS } from '../lib/logic'
+import { CalendarHeart, Camera, CheckSquare, Compass, Droplet, Headphones, Leaf, PenLine, Plus, Wind } from 'lucide-react'
+import { MAX_GOALS } from '../lib/logic'
+import type { TabId } from './layout/tabs'
 import { newBadges } from '../lib/achievements'
 import { useApp } from '../state/AppContext'
-import { TransactionSheet, type TxSheetState } from '../views/finance/TransactionSheet'
 import { HabitSheet } from '../views/habits/HabitSheet'
 import { FocusOverlay } from '../views/today/Focus'
 import { BreathOverlay, EventSheet } from '../views/today/Wellbeing'
 import { useCelebrate } from './Confetti'
 import { Button, inputCls, Modal, useToast } from './ui'
 
-type Sheet = null | 'menu' | 'task' | 'intention' | 'habit' | 'event' | 'breath' | 'focus' | { tx: TxSheetState }
+type Sheet = null | 'menu' | 'task' | 'goal' | 'habit' | 'event' | 'breath' | 'focus'
 
 /** Botón flotante "+": apunta cualquier cosa en 2 toques, estés donde estés. */
-export function QuickAdd() {
+export function QuickAdd({ go }: { go: (t: TabId) => void }) {
   const { data, today, actions } = useApp()
   const toast = useToast()
   const [sheet, setSheet] = useState<Sheet>(null)
-  const intentionsFull = (data.intentions[today]?.length ?? 0) >= MAX_INTENTIONS
+  const goalsFull = data.goals.length >= MAX_GOALS
+  const toDiary = () => {
+    setSheet(null)
+    go('diario')
+  }
 
   const items: { key: string; icon: ReactNode; label: string; color: string; onClick: () => void; disabled?: boolean }[] = [
     { key: 'task', icon: <CheckSquare size={20} />, label: 'Tarea', color: 'bg-lilac text-lavender-dark', onClick: () => setSheet('task') },
-    { key: 'intention', icon: <Compass size={20} />, label: 'Propósito', color: 'bg-lilac text-lavender-dark', onClick: () => setSheet('intention'), disabled: intentionsFull },
-    { key: 'expense', icon: <Minus size={20} />, label: 'Gasto', color: 'bg-rose-50 text-rose-500', onClick: () => setSheet({ tx: { type: 'expense' } }) },
-    { key: 'income', icon: <TrendingUp size={20} />, label: 'Ingreso', color: 'bg-mint-soft text-mint-dark', onClick: () => setSheet({ tx: { type: 'income' } }) },
+    { key: 'diary', icon: <PenLine size={20} />, label: 'Escribir mi día', color: 'bg-rose-50 text-rose-500', onClick: toDiary },
+    { key: 'photo', icon: <Camera size={20} />, label: 'Foto del día', color: 'bg-orange-50 text-orange-500', onClick: toDiary },
+    { key: 'goal', icon: <Compass size={20} />, label: 'Propósito semana', color: 'bg-lilac text-lavender-dark', onClick: () => setSheet('goal'), disabled: goalsFull },
     { key: 'habit', icon: <Leaf size={20} />, label: 'Hábito', color: 'bg-mint-soft text-mint-dark', onClick: () => setSheet('habit') },
     { key: 'event', icon: <CalendarHeart size={20} />, label: 'Fecha', color: 'bg-orange-50 text-orange-500', onClick: () => setSheet('event') },
     {
@@ -80,16 +84,15 @@ export function QuickAdd() {
         }}
       />
       <TextSheet
-        open={sheet === 'intention'}
-        title="Propósito de hoy"
-        placeholder="Hoy quiero…"
+        open={sheet === 'goal'}
+        title="Propósito de la semana"
+        placeholder="Esta semana quiero…"
         onClose={() => setSheet(null)}
         onSave={(text) => {
-          actions.addIntention(text)
-          toast({ emoji: '🎯', message: 'Propósito fijado. ¡A por ello!' })
+          actions.addGoal(text)
+          toast({ emoji: '🎯', message: 'Propósito de la semana fijado. ¡A por ello!' })
         }}
       />
-      <TransactionSheet state={typeof sheet === 'object' && sheet ? sheet.tx : null} onClose={() => setSheet(null)} />
       <HabitSheet open={sheet === 'habit'} onClose={() => setSheet(null)} />
       <EventSheet state={sheet === 'event' ? { event: null } : null} onClose={() => setSheet(null)} />
       {sheet === 'focus' && (

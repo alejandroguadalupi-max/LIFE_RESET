@@ -42,14 +42,13 @@ describe('hábitos', () => {
     expect(toggleHabit(s, 0, addDays(today, -7), today).habitLog[addDays(today, -7)]).toBeUndefined()
     expect(toggleHabit(s, 0, addDays(today, 1), today).habitLog[addDays(today, 1)]).toBeUndefined()
   })
-  it('respeta los días programados en el progreso y la racha', () => {
+  it('los hábitos son diarios: tocan todos los días', () => {
     let s = createInitialData(MON)
-    s = reducer(s, { type: 'ADD_HABIT', name: 'Gimnasio', emoji: '💪', days: [0, 2, 4], today: MON }) // L X V
+    s = reducer(s, { type: 'ADD_HABIT', name: 'Gimnasio', emoji: '💪', days: [0, 2, 4], today: MON })
     const gym = s.habits[s.habits.length - 1]
-    expect(habitDay(s, addDays(MON, 1)).due).toBe(5) // el martes no toca gimnasio
-    for (const d of [MON, addDays(MON, 2), addDays(MON, 4)]) s = reducer(s, { type: 'TOGGLE_HABIT', id: gym.id, day: d, today: d })
-    // Domingo: lunes, miércoles y viernes hechos → racha 3 aunque martes y jueves no se hiciera.
-    expect(habitStreak(s, gym, SUN)).toBe(3)
+    expect(habitDay(s, addDays(MON, 1)).due).toBe(6) // también el martes
+    for (const d of [MON, addDays(MON, 1), addDays(MON, 2)]) s = reducer(s, { type: 'TOGGLE_HABIT', id: gym.id, day: d, today: d })
+    expect(habitStreak(s, gym, addDays(MON, 2))).toBe(3)
     expect(habitBestStreak(s, gym, SUN)).toBe(3)
   })
   it('un día que tocaba y no se hizo rompe la racha; hoy sin hacer no', () => {
@@ -115,7 +114,7 @@ describe('bienestar', () => {
     s = reducer(s, { type: 'SET_MOOD', day: MON, mood: 3, today: MON })
     expect(dayScore(s, MON).score).toBe(1)
     s = reducer(s, { type: 'ADD_TASK', text: 'X' })
-    expect(dayScore(s, MON).score).toBe(0.75)
+    expect(dayScore(s, MON).score).toBeCloseTo(2 / 3) // hábitos 1 + tareas 0 + diario 1
   })
 })
 
@@ -168,10 +167,11 @@ describe('descubrimientos', () => {
   it('aparecen con datos suficientes', () => {
     let s = createInitialData(addDays(SUN, -30))
     for (let i = 4; i >= 0; i--) s = toggleHabit(s, 0, addDays(SUN, -i), SUN)
-    s = reducer(s, { type: 'ADD_TX', tx: { type: 'expense', amount: 2000, category: 'ocio', note: '', date: SUN }, today: SUN })
+    s = reducer(s, { type: 'ADD_WISH', name: 'Bolso', emoji: '👜', price: 4000, waitDays: 7, today: SUN })
+    s = reducer(s, { type: 'DECIDE_WISH', id: s.wishes[0].id, status: 'skipped', today: SUN })
     const texts = insights(s, SUN).map((x) => x.text)
     expect(texts.some((t) => t.includes('Beber agua') && t.includes('5'))).toBe(true)
-    expect(texts.some((t) => t.includes('Ocio'))).toBe(true)
+    expect(texts.some((t) => t.includes('caprichos') && t.includes('40'))).toBe(true)
   })
 })
 

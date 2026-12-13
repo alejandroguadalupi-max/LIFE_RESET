@@ -1,6 +1,6 @@
-import { addDays, daysInMonth, dow, monthOf, WEEKDAY_NAMES } from './date'
+import { addDays, dow, monthOf, WEEKDAY_NAMES } from './date'
 import { HABIT_HISTORY_DAYS } from './logic'
-import { categoryOf, formatMoneyShort } from './money'
+import { formatMoneyShort } from './money'
 import type { AppData, DateKey, Habit, MonthKey } from './types'
 
 /* ---------- Hábitos ---------- */
@@ -89,7 +89,7 @@ export function bestStreak(activity: Record<DateKey, number>): number {
 /* ---------- Puntuación del día ---------- */
 
 export interface ScorePart {
-  key: 'habits' | 'tasks' | 'intentions' | 'water' | 'mood'
+  key: 'habits' | 'tasks' | 'diary'
   label: string
   done: number
   total: number
@@ -105,11 +105,8 @@ export function dayScore(data: AppData, day: DateKey) {
   if (h.due) parts.push({ key: 'habits', label: 'Hábitos', done: h.done, total: h.due })
   const tasksToday = data.tasks.filter((t) => !t.done || t.completedOn === day)
   if (tasksToday.length) parts.push({ key: 'tasks', label: 'Tareas', done: tasksToday.filter((t) => t.done).length, total: tasksToday.length })
-  const intentions = data.intentions[day] ?? []
-  if (intentions.length) parts.push({ key: 'intentions', label: 'Propósitos', done: intentions.filter((i) => i.done).length, total: intentions.length })
-  const goal = data.settings.waterGoal
-  parts.push({ key: 'water', label: 'Agua', done: Math.min(goal, data.water[day] ?? 0), total: goal })
-  parts.push({ key: 'mood', label: 'Ánimo', done: data.journal[day]?.mood ? 1 : 0, total: 1 })
+  const j = data.journal[day]
+  parts.push({ key: 'diary', label: 'Diario', done: j?.mood || j?.note.trim() ? 1 : 0, total: 1 })
   const score = parts.reduce((s, p) => s + p.done / p.total, 0) / parts.length
   return { score, parts }
 }
@@ -211,24 +208,17 @@ export function insights(data: AppData, today: DateKey): Insight[] {
     out.push({ emoji: '🗓️', text: `Tu día más productivo suele ser el ${WEEKDAY_NAMES[best]}.` })
   }
 
-  // Finanzas del mes.
+  // Dinero: días sin gastar y caprichos evitados.
   const month = monthOf(today)
-  const m = monthSummary(data, month)
-  if (m.categories.length && m.expense > 0) {
-    const top = m.categories[0]
-    const c = categoryOf('expense', top.id)
-    out.push({ emoji: '💸', text: `Este mes, tu mayor gasto es ${c.emoji} ${c.label}: ${formatMoneyShort(top.amount)} (${Math.round((top.amount / m.expense) * 100)}% del total).` })
-  }
-  const budget = data.settings.monthlyBudget
-  const dayNum = Number(today.slice(8))
-  if (budget > 0 && m.expense > 0 && dayNum >= 5) {
-    const projected = Math.round((m.expense / dayNum) * daysInMonth(month).length)
-    out.push(
-      projected > budget
-        ? { emoji: '⚠️', text: `A este ritmo gastarás unos ${formatMoneyShort(projected)} este mes, por encima de tu presupuesto (${formatMoneyShort(budget)}).` }
-        : { emoji: '✅', text: `Vas bien: a este ritmo cerrarás el mes en unos ${formatMoneyShort(projected)}, dentro de tu presupuesto.` },
-    )
-  }
+  const noSpend = data.noSpend.filter((d) => monthOf(d) === month).length
+  if (noSpend >= 2) out.push({ emoji: '🧘', text: `Llevas ${noSpend} días sin gastar este mes. Cada uno cuenta.` })
+  const resisted = data.wishes.filter((w) => w.status === 'skipped').reduce((s, w) => s + w.price, 0)
+  if (resisted > 0) out.push({ emoji: '🛡️', text: `Has evitado ${formatMoneyShort(resisted)} en caprichos gracias a la regla de la espera.` })
+
+  // Diario.
+  let written = 0
+  for (let i = 0; i < 7; i++) if (data.journal[addDays(today, -i)]?.note?.trim()) written++
+  if (written >= 3) out.push({ emoji: '✍️', text: `Has escrito en tu diario ${written} de los últimos 7 días.` })
 
   // Concentración.
   let focus = 0

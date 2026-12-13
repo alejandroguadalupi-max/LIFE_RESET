@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { CalendarDays, ChevronDown, Mountain, Pencil, Plus, Trash2 } from 'lucide-react'
 import { AddInput } from '../../components/AddInput'
 import { Card, PageTitle } from '../../components/Card'
@@ -15,7 +15,7 @@ import { WeeklyGoalsCard } from './WeeklyGoalsCard'
 
 const goalProgress = (g: LifeGoal) => (g.done ? 1 : g.steps.length ? g.steps.filter((s) => s.done).length / g.steps.length : 0)
 
-export function GoalsView() {
+export function GoalsView({ header }: { header?: ReactNode }) {
   const { data } = useApp()
   const [area, setArea] = useState<AreaId | 'all'>('all')
   const [sheet, setSheet] = useState<{ goal: LifeGoal | null } | null>(null)
@@ -36,6 +36,7 @@ export function GoalsView() {
           </Button>
         }
       />
+      {header}
 
       <div className="grid gap-4 lg:grid-cols-[1fr_1.3fr] lg:items-start">
         <div className="space-y-4">

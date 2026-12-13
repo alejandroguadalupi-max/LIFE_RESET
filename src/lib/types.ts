@@ -52,7 +52,23 @@ export interface LifeGoal {
 export interface JournalEntry {
   mood?: Mood
   gratitude: string[]
+  /** "¿Qué tal fue tu día?" */
   note: string
+  /** Id de la foto del día (la imagen se guarda aparte: IndexedDB + Supabase Storage). */
+  photo?: string
+}
+
+/** Algo que te apetece comprar: esperas unos días antes de decidir (antídoto contra la compra impulsiva). */
+export interface Wish {
+  id: string
+  name: string
+  emoji: string
+  /** Céntimos. */
+  price: number
+  createdOn: DateKey
+  waitDays: number
+  status: 'waiting' | 'bought' | 'skipped'
+  decidedOn?: DateKey
 }
 
 export type TxType = 'income' | 'expense'
@@ -96,6 +112,8 @@ export interface LifeEvent {
 }
 
 export interface Settings {
+  /** Tu porqué: la frase que te recuerda para qué haces todo esto. */
+  why: string
   theme: Theme
   accent: Accent
   /** Horas de sueño objetivo. */
@@ -143,4 +161,11 @@ export interface AppData {
   mindful: Record<DateKey, number>
   /** Logros ya celebrados (para no repetir la celebración). */
   badges: string[]
+  /** Historial: textos de tareas completadas cada día (las tareas hechas se limpian al cambiar de día). */
+  taskLog: Record<DateKey, string[]>
+  /** Historial: propósitos semanales cumplidos, por lunes de cada semana. */
+  goalLog: Record<DateKey, string[]>
+  /** Días marcados como "hoy no he gastado nada". */
+  noSpend: DateKey[]
+  wishes: Wish[]
 }

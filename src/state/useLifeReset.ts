@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, useState } from 'react'
 import { todayKey, toKey } from '../lib/date'
 import { createInitialData, reducer, rollover } from '../lib/logic'
 import { localStorageAdapter, type StorageAdapter } from '../lib/storage'
-import type { AppData, AreaId, DateKey, Habit, LifeEvent, LifeGoal, Mood, SavingsGoal, Settings, Task, Transaction } from '../lib/types'
+import type { AppData, AreaId, DateKey, Habit, LifeEvent, LifeGoal, Mood, SavingsGoal, Settings, Task, Transaction, Wish } from '../lib/types'
 
 function init(adapter: StorageAdapter): AppData {
   const today = todayKey()
@@ -93,6 +93,11 @@ export function useLifeReset(adapter: StorageAdapter = localStorageAdapter) {
       setSleep: (hours: number | null, day?: DateKey) => dispatch({ type: 'SET_SLEEP', hours, day: day ?? t(), today: t() }),
       addMindful: (minutes: number) => dispatch({ type: 'ADD_MINDFUL', minutes, today: t() }),
       markBadges: (ids: string[]) => dispatch({ type: 'MARK_BADGES', ids }),
+      setPhoto: (day: DateKey, photo: string | null) => dispatch({ type: 'SET_PHOTO', day, photo, today: t() }),
+      toggleNoSpend: (day?: DateKey) => dispatch({ type: 'TOGGLE_NO_SPEND', day: day ?? t(), today: t() }),
+      addWish: (name: string, emoji: string, price: number, waitDays: number) => dispatch({ type: 'ADD_WISH', name, emoji, price, waitDays, today: t() }),
+      decideWish: (id: string, status: Wish['status']) => dispatch({ type: 'DECIDE_WISH', id, status, today: t() }),
+      deleteWish: (id: string) => dispatch({ type: 'DELETE_WISH', id }),
 
       replace: (d: AppData) => dispatch({ type: 'REPLACE', data: d, today: t() }),
       resetAll: () => {
