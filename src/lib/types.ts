@@ -51,11 +51,13 @@ export interface LifeGoal {
 
 export interface JournalEntry {
   mood?: Mood
+  /** El titular del día: una frase para recordarlo. */
+  title?: string
   gratitude: string[]
   /** "¿Qué tal fue tu día?" */
   note: string
-  /** Id de la foto del día (la imagen se guarda aparte: IndexedDB + Supabase Storage). */
-  photo?: string
+  /** Ids de las fotos del día; la primera es la portada (las imágenes se guardan aparte: IndexedDB + Supabase Storage). */
+  photos: string[]
 }
 
 /** Algo que te apetece comprar: esperas unos días antes de decidir (antídoto contra la compra impulsiva). */

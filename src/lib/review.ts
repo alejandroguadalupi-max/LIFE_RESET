@@ -1,85 +1,56 @@
-import { addDays, diffDays, fromKey, weekStart, WEEKDAY_NAMES } from './date'
+import { addDays, diffDays, fromKey, WEEKDAY_NAMES } from './date'
+import { hasWriting } from './daylog'
 import { habitDay } from './stats'
 import type { AppData, DateKey, LifeEvent } from './types'
 
-/* ---------- Resumen semanal ---------- */
+/* ---------- Resumen de 7 días ---------- */
 
-export interface WeekStats {
-  start: DateKey
+export interface RangeStats {
   days: DateKey[]
   habitRate: number | null
-  habitsDone: number
   tasksDone: number
-  intentionsDone: number
   diaryDays: number
-  goalsDone: number
-  focusMin: number
-  mindfulMin: number
+  /** Media de minutos en redes de los días apuntados. */
+  socialAvg: number | null
+  urges: number
   activeDays: number
   moodAvg: number | null
-  sleepAvg: number | null
-  spent: number
   bestDay: { day: DateKey; label: string; actions: number } | null
 }
 
-export function weekStats(data: AppData, start: DateKey, until: DateKey): WeekStats {
-  const days = Array.from({ length: 7 }, (_, i) => addDays(start, i)).filter((d) => d <= until)
+export function rangeStats(data: AppData, from: DateKey, to: DateKey): RangeStats {
+  const days: DateKey[] = []
+  for (let d = from; d <= to; d = addDays(d, 1)) days.push(d)
   let due = 0
   let done = 0
-  let focusMin = 0
-  let mindfulMin = 0
   let activeDays = 0
-  let intentionsDone = 0
-  let spent = 0
   let diaryDays = 0
+  let urges = 0
   const moods: number[] = []
-  const sleeps: number[] = []
-  let bestDay: WeekStats['bestDay'] = null
+  const social: number[] = []
+  let bestDay: RangeStats['bestDay'] = null
   for (const d of days) {
     const h = habitDay(data, d)
     due += h.due
     done += h.done
-    focusMin += data.focus[d] ?? 0
-    mindfulMin += data.mindful[d] ?? 0
     const a = data.activity[d] ?? 0
     if (a > 0) activeDays++
     if (a > 0 && (!bestDay || a > bestDay.actions)) bestDay = { day: d, label: WEEKDAY_NAMES[(fromKey(d).getDay() + 6) % 7], actions: a }
-    intentionsDone += (data.intentions[d] ?? []).filter((i) => i.done).length
-    if (data.journal[d]?.note.trim()) diaryDays++
+    if (hasWriting(data.journal[d])) diaryDays++
     const m = data.journal[d]?.mood
     if (m) moods.push(m)
-    if (data.sleep[d] !== undefined) sleeps.push(data.sleep[d])
+    if (data.social[d] !== undefined) social.push(data.social[d])
+    urges += data.urges[d] ?? 0
   }
   const set = new Set(days)
-  for (const t of data.transactions) if (t.type === 'expense' && set.has(t.date)) spent += t.amount
   const tasksDone = data.tasks.filter((t) => t.done && t.completedOn && set.has(t.completedOn)).length + days.reduce((n, d) => n + (data.taskLog[d]?.length ?? 0), 0)
   const avg = (xs: number[]) => (xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null)
-  return {
-    start,
-    days,
-    habitRate: due ? done / due : null,
-    habitsDone: done,
-    tasksDone,
-    intentionsDone,
-    diaryDays,
-    goalsDone: (data.goalLog[start] ?? []).length + (data.goalsWeek === start ? data.goals.filter((g) => g.done).length : 0),
-    focusMin,
-    mindfulMin,
-    activeDays,
-    moodAvg: avg(moods),
-    sleepAvg: avg(sleeps),
-    spent,
-    bestDay,
-  }
+  return { days, habitRate: due ? done / due : null, tasksDone, diaryDays, socialAvg: avg(social), urges, activeDays, moodAvg: avg(moods), bestDay }
 }
 
-/** Semana pasada completa y la anterior, para comparar. */
-export function lastWeekReview(data: AppData, today: DateKey) {
-  const thisWeek = weekStart(today)
-  const prevStart = addDays(thisWeek, -7)
-  const last = weekStats(data, prevStart, addDays(thisWeek, -1))
-  const before = weekStats(data, addDays(prevStart, -7), addDays(prevStart, -1))
-  return { last, before }
+/** Últimos 7 días (hasta hoy) y los 7 anteriores, para comparar. */
+export function last7Review(data: AppData, today: DateKey) {
+  return { cur: rangeStats(data, addDays(today, -6), today), prev: rangeStats(data, addDays(today, -13), addDays(today, -7)) }
 }
 
 /* ---------- Fechas importantes ---------- */
@@ -106,15 +77,4 @@ export function upcomingEvents(data: AppData, today: DateKey) {
 /** Años que se cumplen (para cumpleaños/aniversarios con año de origen). */
 export function yearsOn(e: LifeEvent, next: DateKey) {
   return Number(next.slice(0, 4)) - Number(e.date.slice(0, 4))
-}
-
-/* ---------- Sueño ---------- */
-
-export function sleepAverage(data: AppData, today: DateKey, days = 7) {
-  const xs: number[] = []
-  for (let i = 0; i < days; i++) {
-    const v = data.sleep[addDays(today, -i)]
-    if (v !== undefined) xs.push(v)
-  }
-  return xs.length ? xs.reduce((s, x) => s + x, 0) / xs.length : null
 }

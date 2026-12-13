@@ -281,17 +281,34 @@ export const fmtMin = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60
 
 function SocialCard() {
   const { data, today, actions } = useApp()
+  const yesterday = addDays(today, -1)
+  // Por la mañana lo útil es apuntar el día de ayer completo (el móvil ya lo tiene cerrado).
+  const [which, setWhich] = useState<'today' | 'yesterday'>(() => (data.social[yesterday] === undefined && new Date().getHours() < 13 ? 'yesterday' : 'today'))
   const [editGoal, setEditGoal] = useState(false)
+  const [help, setHelp] = useState(false)
+  const day = which === 'today' ? today : yesterday
   const goal = data.settings.socialGoal
-  const value = data.social[today]
+  const value = data.social[day]
   const days: DateKey[] = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
   const max = Math.max(goal * 1.5, ...days.map((d) => data.social[d] ?? 0), 30)
   const logged = days.filter((d) => data.social[d] !== undefined)
   const under = logged.filter((d) => data.social[d]! <= goal).length
-  const set = (m: number | null) => actions.setSocial(m === null ? null : Math.max(0, m))
+  const set = (m: number | null) => actions.setSocial(m === null ? null : Math.max(0, m), day)
 
   return (
-    <Card eyebrow="SCREEN TIME" title="Tiempo en redes hoy" icon={<Smartphone size={19} />}>
+    <Card eyebrow="SCREEN TIME" title="Tiempo en redes" icon={<Smartphone size={19} />}>
+      <div className="mb-3 flex rounded-2xl bg-cream p-1">
+        {(['yesterday', 'today'] as const).map((w) => (
+          <button
+            key={w}
+            onClick={() => setWhich(w)}
+            className={`flex-1 rounded-xl py-1.5 text-[13px] font-bold transition ${which === w ? 'bg-surface text-ink shadow-sm' : 'text-muted'}`}
+          >
+            {w === 'today' ? 'Hoy' : 'Ayer'}
+            {data.social[w === 'today' ? today : yesterday] !== undefined && <span className="ml-1 text-mint-dark">✓</span>}
+          </button>
+        ))}
+      </div>
       <div className="flex items-center justify-between gap-3">
         <div>
           <p className={`text-[34px] font-extrabold leading-none tracking-tight tabular-nums ${value === undefined ? 'text-muted' : value <= goal ? 'text-mint-dark' : 'text-orange-500'}`}>
@@ -335,7 +352,20 @@ function SocialCard() {
           </button>
         ))}
       </div>
-      <p className="mt-2 text-[11px] leading-relaxed text-muted">Mira el tiempo real en tu móvil: Ajustes → Tiempo de uso (iPhone) o Bienestar digital (Android).</p>
+      <button onClick={() => setHelp(!help)} className="mt-2 text-[12px] font-semibold text-lavender-dark">
+        {help ? 'Ocultar' : '¿Dónde miro mi tiempo real en el móvil?'}
+      </button>
+      {help && (
+        <div className="mt-2 space-y-2 rounded-2xl bg-cream p-3 text-[12px] leading-relaxed text-ink/85">
+          <p>
+            <b>iPhone:</b> Ajustes → Tiempo de uso → Ver toda la actividad. Elige el día y mira la categoría <b>Redes sociales</b>.
+          </p>
+          <p>
+            <b>Android:</b> Ajustes → Bienestar digital y controles parentales. Toca el gráfico y suma las apps de redes.
+          </p>
+          <p className="text-muted">Una web no puede leer esos datos por privacidad (ni Apple ni Google lo permiten), así que lo apuntas tú en 2 toques. Lo más fácil: cada mañana, el día de ayer.</p>
+        </div>
+      )}
 
       <div className="mt-5">
         <div className="relative flex h-28 items-end gap-2">
@@ -363,7 +393,7 @@ function SocialCard() {
           ))}
         </div>
         <p className="mt-3 text-[13px] text-ink">
-          {logged.length === 0 ? 'Apunta cada noche cuánto has usado las redes y verás tu progreso.' : `${under} de ${logged.length} días apuntados dentro de tu límite esta semana.`}
+          {logged.length === 0 ? 'Apunta cada mañana el tiempo de ayer y verás tu progreso.' : `${under} de ${logged.length} días apuntados dentro de tu límite esta semana.`}
         </p>
       </div>
     </Card>

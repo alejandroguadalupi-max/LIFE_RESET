@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
+import { BellRing } from 'lucide-react'
 import { formatShort } from '../lib/date'
+import { addToCalendar } from '../lib/ics'
 import { upcomingEvents, yearsOn } from '../lib/review'
 import { useApp } from '../state/AppContext'
 import { useCelebrate } from './Confetti'
@@ -71,6 +73,15 @@ export function EventsPopup() {
       <Button className="mt-5 w-full" onClick={close}>
         ¡Gracias por avisar!
       </Button>
+      <button
+        onClick={() => {
+          addToCalendar(items.map((x) => x.event))
+          close()
+        }}
+        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-2xl py-2.5 text-[13px] font-bold text-lavender-dark transition hover:bg-lilac/50"
+      >
+        <BellRing size={15} /> Avisarme también en el móvil
+      </button>
     </Modal>
   )
 }

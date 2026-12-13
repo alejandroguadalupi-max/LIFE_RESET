@@ -1,4 +1,4 @@
-import { Cloud, CloudCheck, CloudOff, CloudUpload, History, LogOut, RefreshCw, Trash2, UserRound } from 'lucide-react'
+import { Cloud, CloudCheck, CloudOff, CloudUpload, LogOut, RefreshCw, Trash2, UserRound } from 'lucide-react'
 import { useCloud, type CloudStatus } from '../state/CloudContext'
 import type { AuthMode } from './AuthSheet'
 import { Label, useConfirm, useToast } from './ui'
@@ -63,35 +63,6 @@ export function AccountSection({ onAuth, onDone }: { onAuth: (m: AuthMode) => vo
 
   const rowCls = 'flex w-full items-center gap-3 rounded-2xl px-3 py-3 text-left text-[14px] font-semibold text-ink transition hover:bg-cream'
 
-  const backupCard = cloud.backup && (
-    <div className="mt-3 rounded-2xl border border-black/[0.06] p-3">
-      <p className="flex items-center gap-2 text-[13px] font-semibold text-ink">
-        <History size={16} className="text-lavender" /> Copia guardada al sincronizar
-      </p>
-      <p className="mt-1 text-[12px] text-muted">
-        Del {new Date(cloud.backup.savedAt).toLocaleString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}. Son los datos que no elegiste.
-      </p>
-      <div className="mt-2 flex gap-2">
-        <button
-          className="rounded-full bg-lilac px-3 py-1.5 text-[12px] font-bold text-lavender-dark"
-          onClick={async () => {
-            const ok = await confirm({ title: '¿Usar esa copia?', message: 'Sustituirá los datos actuales (que pasarán a ser la copia, por si quieres volver).', confirmLabel: 'Usar copia' })
-            if (ok) {
-              cloud.restoreBackup()
-              toast({ emoji: '✨', message: 'Copia restaurada' })
-              onDone()
-            }
-          }}
-        >
-          Usar esa copia
-        </button>
-        <button className="rounded-full px-3 py-1.5 text-[12px] font-semibold text-muted hover:bg-cream" onClick={cloud.dismissBackup}>
-          Descartar
-        </button>
-      </div>
-    </div>
-  )
-
   if (!cloud.user) {
     return (
       <div className="mb-5">
@@ -109,7 +80,6 @@ export function AccountSection({ onAuth, onDone }: { onAuth: (m: AuthMode) => vo
             </button>
           </div>
         </div>
-        {backupCard}
       </div>
     )
   }
@@ -163,7 +133,6 @@ export function AccountSection({ onAuth, onDone }: { onAuth: (m: AuthMode) => vo
       >
         <Trash2 size={18} /> Borrar mi cuenta
       </button>
-      {backupCard}
     </div>
   )
 }

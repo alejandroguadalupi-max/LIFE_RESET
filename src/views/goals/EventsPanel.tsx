@@ -1,17 +1,20 @@
 import { useState } from 'react'
-import { CalendarHeart, Plus } from 'lucide-react'
+import { useToast } from '../../components/ui'
+import { BellRing, CalendarHeart, Plus } from 'lucide-react'
 import { Card } from '../../components/Card'
 import { Button } from '../../components/ui'
 import { formatShort } from '../../lib/date'
 import { upcomingEvents, yearsOn } from '../../lib/review'
 import type { LifeEvent } from '../../lib/types'
 import { useApp } from '../../state/AppContext'
-import { EventSheet } from '../today/Wellbeing'
+import { addToCalendar } from '../../lib/ics'
+import { EventSheet } from './EventSheet'
 
 export function EventsPanel() {
   const { data, today } = useApp()
   const [sheet, setSheet] = useState<{ event: LifeEvent | null } | null>(null)
   const list = upcomingEvents(data, today)
+  const toast = useToast()
 
   return (
     <div className="mx-auto max-w-2xl space-y-4">
@@ -23,7 +26,7 @@ export function EventsPanel() {
           <div className="py-6 text-center">
             <CalendarHeart className="mx-auto text-lavender" size={30} />
             <p className="mt-2 text-[15px] font-bold text-ink">Nada en el horizonte</p>
-            <p className="mt-1 text-[13px] text-muted">Cumpleaños, viajes, exámenes, aniversarios… Añádelos y te avisaremos cuando quede una semana.</p>
+            <p className="mt-1 text-[13px] text-muted">Cumpleaños, viajes, exámenes, aniversarios… Añádelos y te avisaremos en el móvil una semana antes, el día antes y el mismo día.</p>
           </div>
         </Card>
       ) : (
@@ -61,6 +64,23 @@ export function EventsPanel() {
             )
           })}
         </ul>
+      )}
+      {list.length > 0 && (
+        <button
+          onClick={() => {
+            addToCalendar(list.map((x) => x.event))
+            toast({ emoji: '🔔', message: 'Tu calendario te avisará de todas tus fechas' })
+          }}
+          className="flex w-full items-center gap-3 rounded-[22px] bg-lilac/60 p-3.5 text-left transition hover:bg-lilac"
+        >
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-surface text-lavender-dark">
+            <BellRing size={19} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[14px] font-bold text-ink">Avisarme de todas en el móvil</span>
+            <span className="block text-[12px] text-muted">Se añaden a tu calendario con avisos, aunque no abras la app</span>
+          </span>
+        </button>
       )}
       <EventSheet state={sheet} onClose={() => setSheet(null)} />
     </div>

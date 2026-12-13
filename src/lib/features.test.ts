@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { badgeStates, levelInfo, newBadges, totalXp } from './achievements'
-import { createInitialData, normalize, reducer, rollover } from './logic'
-import { lastWeekReview, nextOccurrence, upcomingEvents } from './review'
+import { badgeStates, newBadges } from './achievements'
+import { addDays } from './date'
+import { createInitialData, MAX_PHOTOS, normalize, reducer, rollover } from './logic'
+import { last7Review, nextOccurrence, upcomingEvents } from './review'
 import { dayScore } from './stats'
-import { daySummary, daysWithContent, memories } from './daylog'
+import { daySummary, daysWithContent, memories, searchJournal, writingStreak } from './daylog'
 import { STORIES, storyOfTheDay } from './stories'
 
 const T = '2026-12-14' // lunes
@@ -58,12 +59,6 @@ describe('fechas importantes', () => {
 })
 
 describe('niveles y logros', () => {
-  it('niveles crecientes', () => {
-    expect(levelInfo(0)).toMatchObject({ level: 1, title: 'Semilla' })
-    expect(levelInfo(100).level).toBe(2)
-    expect(levelInfo(299).level).toBe(2)
-    expect(levelInfo(300).level).toBe(3)
-  })
   it('logros desde datos reales y se celebran una vez', () => {
     let d = { ...createInitialData(T), onboarded: true }
     expect(newBadges(d, T)).toHaveLength(0)
@@ -73,21 +68,24 @@ describe('niveles y logros', () => {
     expect(ids).toContain('primer-paso')
     d = reducer(d, { type: 'MARK_BADGES', ids })
     expect(newBadges(d, T)).toHaveLength(0)
-    expect(totalXp(d)).toBe(10 + ids.length * 50)
     expect(badgeStates(d, T).find((b) => b.id === 'habitos-10')).toMatchObject({ value: 1, target: 10, unlocked: false })
   })
 })
 
-describe('resumen semanal', () => {
-  it('cuenta la semana pasada completa', () => {
-    let d = createInitialData('2026-12-07')
+describe('resumen de 7 días', () => {
+  it('compara los últimos 7 días con los anteriores', () => {
+    let d = createInitialData('2026-12-01')
     const h = d.habits[0]
     d = reducer(d, { type: 'TOGGLE_HABIT', id: h.id, day: '2026-12-07', today: '2026-12-07' })
-    d = reducer(d, { type: 'SET_SLEEP', day: '2026-12-08', hours: 7, today: '2026-12-08' })
-    const { last } = lastWeekReview(d, T)
-    expect(last.days).toHaveLength(7)
-    expect(last.activeDays).toBe(2)
-    expect(last.sleepAvg).toBe(7)
+    d = reducer(d, { type: 'SET_SOCIAL', day: '2026-12-08', minutes: 40, today: '2026-12-08' })
+    d = reducer(d, { type: 'SET_SOCIAL', day: '2026-12-09', minutes: 80, today: '2026-12-09' })
+    d = reducer(d, { type: 'SET_JOURNAL', day: '2026-12-10', title: 'Un buen día' })
+    const { cur, prev } = last7Review(d, '2026-12-13')
+    expect(cur.days).toHaveLength(7)
+    expect(cur.days[0]).toBe('2026-12-07')
+    expect(cur.socialAvg).toBe(60)
+    expect(cur.diaryDays).toBe(1)
+    expect(prev.days.at(-1)).toBe('2026-12-06')
   })
 })
 
@@ -140,13 +138,38 @@ describe('diario e historial', () => {
     expect(d.goals).toHaveLength(0)
     expect(d.goalLog['2026-12-07']).toEqual(['Leer un libro'])
   })
-  it('foto del día y recuerdos', () => {
+  it('varias fotos por día, portada y recuerdos', () => {
     let d = createInitialData(T)
-    d = reducer(d, { type: 'SET_PHOTO', day: '2025-12-14', photo: 'p1', today: T })
-    expect(d.journal['2025-12-14'].photo).toBe('p1')
+    d = reducer(d, { type: 'ADD_PHOTO', day: '2025-12-14', photo: 'p1', today: T })
+    d = reducer(d, { type: 'ADD_PHOTO', day: '2025-12-14', photo: 'p2', today: T })
+    expect(d.journal['2025-12-14'].photos).toEqual(['p1', 'p2'])
+    expect(d.activity['2025-12-14']).toBe(1)
     expect(memories(d, T).map((m) => m.label)).toEqual(['Hace un año'])
-    d = reducer(d, { type: 'SET_PHOTO', day: '2025-12-14', photo: null, today: T })
-    expect(d.journal['2025-12-14'].photo).toBeUndefined()
+    d = reducer(d, { type: 'SET_COVER', day: '2025-12-14', photo: 'p2' })
+    expect(d.journal['2025-12-14'].photos).toEqual(['p2', 'p1'])
+    for (let i = 3; i <= 9; i++) d = reducer(d, { type: 'ADD_PHOTO', day: '2025-12-14', photo: `p${i}`, today: T })
+    expect(d.journal['2025-12-14'].photos).toHaveLength(MAX_PHOTOS)
+    d = reducer(d, { type: 'ADD_PHOTO', day: '2099-01-01', photo: 'x', today: T })
+    expect(d.journal['2099-01-01']).toBeUndefined()
+    for (const p of [...d.journal['2025-12-14'].photos]) d = reducer(d, { type: 'REMOVE_PHOTO', day: '2025-12-14', photo: p })
+    expect(d.journal['2025-12-14'].photos).toEqual([])
+    expect(d.activity['2025-12-14']).toBe(0)
+  })
+  it('las fotos antiguas (una por día) se migran', () => {
+    const d = createInitialData(T)
+    const old = normalize({ ...d, journal: { [T]: { gratitude: [], note: 'hola', photo: 'viejo' } } })!
+    expect(old.journal[T].photos).toEqual(['viejo'])
+  })
+  it('titular, racha y búsqueda del diario', () => {
+    let d = createInitialData(T)
+    d = reducer(d, { type: 'SET_JOURNAL', day: addDays(T, -1), title: 'Cumpleaños de Lucía' })
+    d = reducer(d, { type: 'SET_JOURNAL', day: addDays(T, -2), note: 'Paseo por el río' })
+    expect(writingStreak(d, T)).toBe(2)
+    d = reducer(d, { type: 'SET_JOURNAL', day: T, note: 'Hoy escribo' })
+    expect(writingStreak(d, T)).toBe(3)
+    expect(searchJournal(d, 'rio', T)).toEqual([addDays(T, -2)])
+    expect(searchJournal(d, 'LUCÍA', T)).toEqual([addDays(T, -1)])
+    expect(d.activity[addDays(T, -1)]).toBe(1)
   })
   it('los hábitos siempre son diarios', () => {
     const d = reducer(createInitialData(T), { type: 'ADD_HABIT', name: 'Gym', emoji: '🏋️', days: [0, 2], today: T })

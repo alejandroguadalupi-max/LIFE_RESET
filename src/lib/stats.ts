@@ -97,7 +97,7 @@ export interface ScorePart {
 
 /**
  * "Tu día": media de las partes que aplican hoy (hábitos que tocan, tareas si hay,
- * agua respecto a tu meta y registro de ánimo). Todo sale de datos reales.
+ * diario). Todo sale de datos reales.
  */
 export function dayScore(data: AppData, day: DateKey) {
   const parts: ScorePart[] = []
@@ -140,17 +140,6 @@ export interface Insight {
   text: string
 }
 
-function habitRatioRange(data: AppData, from: DateKey, to: DateKey) {
-  let due = 0
-  let done = 0
-  for (let d = from; d <= to; d = addDays(d, 1)) {
-    const r = habitDay(data, d)
-    due += r.due
-    done += r.done
-  }
-  return { due, done }
-}
-
 /** Frases calculadas a partir de los datos del usuario. Solo aparecen si hay datos suficientes. */
 export function insights(data: AppData, today: DateKey): Insight[] {
   const out: Insight[] = []
@@ -158,19 +147,6 @@ export function insights(data: AppData, today: DateKey): Insight[] {
   // Racha de hábito más larga ahora mismo.
   const streaks = data.habits.map((h) => ({ h, s: habitStreak(data, h, today) })).sort((a, b) => b.s - a.s)
   if (streaks[0] && streaks[0].s >= 3) out.push({ emoji: '🔥', text: `${streaks[0].h.emoji} ${streaks[0].h.name}: ${streaks[0].s} veces seguidas. ¡No rompas la cadena!` })
-
-  // Esta semana vs la anterior (últimos 7 días vs los 7 anteriores, sin contar hoy).
-  const cur = habitRatioRange(data, addDays(today, -7), addDays(today, -1))
-  const prev = habitRatioRange(data, addDays(today, -14), addDays(today, -8))
-  if (cur.due >= 5 && prev.due >= 5) {
-    const a = Math.round((cur.done / cur.due) * 100)
-    const b = Math.round((prev.done / prev.due) * 100)
-    const diff = a - b
-    out.push({
-      emoji: diff >= 0 ? '📈' : '📉',
-      text: `Últimos 7 días: ${a}% de hábitos cumplidos (${diff >= 0 ? '+' : ''}${diff} puntos respecto a la semana anterior).`,
-    })
-  }
 
   // Ánimo y hábitos.
   const good: number[] = []
@@ -215,15 +191,25 @@ export function insights(data: AppData, today: DateKey): Insight[] {
   const resisted = data.wishes.filter((w) => w.status === 'skipped').reduce((s, w) => s + w.price, 0)
   if (resisted > 0) out.push({ emoji: '🛡️', text: `Has evitado ${formatMoneyShort(resisted)} en caprichos gracias a la regla de la espera.` })
 
-  // Diario.
-  let written = 0
-  for (let i = 0; i < 7; i++) if (data.journal[addDays(today, -i)]?.note?.trim()) written++
-  if (written >= 3) out.push({ emoji: '✍️', text: `Has escrito en tu diario ${written} de los últimos 7 días.` })
-
-  // Concentración.
-  let focus = 0
-  for (let i = 0; i < 7; i++) focus += data.focus[addDays(today, -i)] ?? 0
-  if (focus > 0) out.push({ emoji: '🎧', text: `${focus} minutos de concentración profunda en los últimos 7 días.` })
+  // Redes sociales: últimos 7 días frente a los 7 anteriores.
+  const socialAvg = (from: number, to: number) => {
+    const xs: number[] = []
+    for (let i = from; i <= to; i++) {
+      const v = data.social[addDays(today, -i)]
+      if (v !== undefined) xs.push(v)
+    }
+    return xs.length >= 3 ? xs.reduce((s, x) => s + x, 0) / xs.length : null
+  }
+  const sNow = socialAvg(0, 6)
+  const sPrev = socialAvg(7, 13)
+  if (sNow !== null && sPrev !== null && Math.abs(sNow - sPrev) >= 5) {
+    const diff = Math.round(Math.abs(sNow - sPrev))
+    out.push(
+      sNow < sPrev
+        ? { emoji: '📵', text: `Esta semana usas las redes ${diff} minutos menos al día que la anterior. Son ${String(Math.round((diff * 7) / 6) / 10).replace('.', ',')} horas de vida recuperadas.` }
+        : { emoji: '📱', text: `Esta semana usas las redes ${diff} minutos más al día que la anterior. Mañana es buen día para darle la vuelta.` },
+    )
+  }
 
   return out
 }

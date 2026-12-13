@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarHeart, CloudUpload, Flame, Headphones, Minus, Moon, Plus, Sparkles, Wind } from 'lucide-react'
+import { CalendarHeart, CloudUpload, Flame, Plus, Sparkles } from 'lucide-react'
 import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { CheckCircle } from '../../components/ItemRow'
 import { ProgressBar } from '../../components/ProgressBar'
 import { Ring } from '../../components/Ring'
-import { Button, useToast } from '../../components/ui'
+import { Button } from '../../components/ui'
 import { formatLongDate, fromKey, greeting } from '../../lib/date'
 import { upcomingEvents, yearsOn } from '../../lib/review'
 import { computeStreak, dayScore, dueHabits, habitStreak, isDone } from '../../lib/stats'
@@ -17,9 +17,7 @@ import { useApp } from '../../state/AppContext'
 import { StoryTeaser } from '../dopamine/DopamineView'
 import { HabitSheet } from '../habits/HabitSheet'
 import { useHabitToggle } from '../habits/useHabitToggle'
-import { FocusOverlay } from './Focus'
 import { TasksPanel } from './TasksPanel'
-import { BreathOverlay } from './Wellbeing'
 
 export function TodayView({ go, onAuth }: { go: (tab: TabId) => void; onAuth: (m: AuthMode) => void }) {
   return (
@@ -34,7 +32,6 @@ export function TodayView({ go, onAuth }: { go: (tab: TabId) => void; onAuth: (m
         <div className="space-y-4">
           <StoryTeaser onOpen={() => go('dopamina')} />
           <UpcomingCard onOpen={() => go('metas')} />
-          <WellbeingCard />
         </div>
       </div>
     </>
@@ -56,7 +53,6 @@ function Greeting() {
             , <span className="bg-gradient-to-r from-lavender to-accent-deep bg-clip-text text-transparent">{name}</span>
           </>
         )}
-        <span className="ml-2 inline-block origin-bottom animate-wave">✨</span>
       </h1>
     </header>
   )
@@ -303,105 +299,5 @@ function HabitRow({ habit, done, streak, onToggle }: { habit: Habit; done: boole
       </button>
       {streak > 1 && <span className="shrink-0 text-[12px] font-bold text-orange-400">🔥 {streak}</span>}
     </li>
-  )
-}
-
-/* ---------- Bienestar: agua, sueño, Focus y respirar en una sola tarjeta ---------- */
-
-function WellbeingCard() {
-  const { data, today, actions } = useApp()
-  const toast = useToast()
-  const [focus, setFocus] = useState(false)
-  const [breath, setBreath] = useState(false)
-  const water = data.water[today] ?? 0
-  const goal = data.settings.waterGoal
-  const sleep = data.sleep[today]
-  const focusMin = data.focus[today] ?? 0
-  const mindful = data.mindful[today] ?? 0
-
-  const setWater = (v: number) => {
-    if (v >= goal && water < goal) toast({ emoji: '💧', message: '¡Hidratación del día completada!' })
-    actions.setWater(v)
-  }
-
-  const tile = 'rounded-2xl bg-cream p-3'
-  const stepBtn = 'grid h-8 w-8 place-items-center rounded-full bg-surface text-ink shadow-sm transition active:scale-90 disabled:opacity-30'
-
-  return (
-    <Card eyebrow="WELLBEING" title="Bienestar" icon={<Sparkles size={19} />}>
-      <div className="grid grid-cols-2 gap-2">
-        <div className={tile}>
-          <p className="text-[12px] font-semibold text-muted">💧 Agua</p>
-          <p className={`text-[20px] font-extrabold tabular-nums ${water >= goal ? 'text-mint-dark' : 'text-ink'}`}>
-            {water}
-            <span className="text-[13px] font-bold text-muted">/{goal}</span>
-          </p>
-          <div className="mt-1 flex gap-1.5">
-            <button className={stepBtn} onClick={() => setWater(water - 1)} disabled={water === 0} aria-label="Quitar un vaso">
-              <Minus size={14} />
-            </button>
-            <button className={`${stepBtn} !bg-sky-100 text-sky-500`} onClick={() => setWater(water + 1)} aria-label="Añadir un vaso">
-              <Plus size={14} />
-            </button>
-          </div>
-        </div>
-        <div className={tile}>
-          <p className="flex items-center gap-1 text-[12px] font-semibold text-muted">
-            <Moon size={12} /> Sueño
-          </p>
-          <p className={`text-[20px] font-extrabold tabular-nums ${sleep !== undefined && sleep >= data.settings.sleepGoal ? 'text-mint-dark' : 'text-ink'}`}>
-            {sleep === undefined ? '—' : String(sleep).replace('.', ',')}
-            <span className="text-[13px] font-bold text-muted"> h</span>
-          </p>
-          <div className="mt-1 flex gap-1.5">
-            <button className={stepBtn} onClick={() => actions.setSleep((sleep ?? 7.5) - 0.5)} aria-label="Media hora menos de sueño">
-              <Minus size={14} />
-            </button>
-            <button className={stepBtn} onClick={() => actions.setSleep(sleep === undefined ? 7 : sleep + 0.5)} aria-label="Media hora más de sueño">
-              <Plus size={14} />
-            </button>
-          </div>
-        </div>
-        <button className={`${tile} text-left transition hover:bg-lilac/50 active:scale-[0.98]`} onClick={() => setFocus(true)}>
-          <p className="flex items-center gap-1 text-[12px] font-semibold text-muted">
-            <Headphones size={12} /> Focus
-          </p>
-          <p className="text-[20px] font-extrabold tabular-nums text-ink">
-            {focusMin}
-            <span className="text-[13px] font-bold text-muted"> min</span>
-          </p>
-          <p className="mt-1 text-[12px] font-bold text-lavender-dark">Empezar {data.settings.focusMinutes} min →</p>
-        </button>
-        <button className={`${tile} text-left transition hover:bg-lilac/50 active:scale-[0.98]`} onClick={() => setBreath(true)}>
-          <p className="flex items-center gap-1 text-[12px] font-semibold text-muted">
-            <Wind size={12} /> Respirar
-          </p>
-          <p className="text-[20px] font-extrabold tabular-nums text-ink">
-            {mindful}
-            <span className="text-[13px] font-bold text-muted"> min</span>
-          </p>
-          <p className="mt-1 text-[12px] font-bold text-lavender-dark">Respirar 2 min →</p>
-        </button>
-      </div>
-      {focus && (
-        <FocusOverlay
-          minutes={data.settings.focusMinutes}
-          task={data.tasks.find((t) => !t.done && t.important)?.text ?? data.tasks.find((t) => !t.done)?.text}
-          onFinish={(m) => {
-            if (m > 0) actions.addFocus(m)
-            setFocus(false)
-          }}
-        />
-      )}
-      {breath && (
-        <BreathOverlay
-          minutes={2}
-          onFinish={(m) => {
-            if (m > 0) actions.addMindful(m)
-            setBreath(false)
-          }}
-        />
-      )}
-    </Card>
   )
 }

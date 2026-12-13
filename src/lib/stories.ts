@@ -420,7 +420,7 @@ export const STORIES: Story[] = [
       'Llegó a París, se licenció y se convirtió en la primera persona en ganar dos premios Nobel en dos ciencias diferentes.',
     ],
     lesson: 'Cuando la puerta está cerrada, busca otra entrada.',
-    challenge: 'Dedica 25 minutos de Focus a estudiar o aprender algo hoy.',
+    challenge: 'Dedica 25 minutos con el móvil en otra habitación a estudiar o aprender algo hoy.',
     source: 'Fundación Nobel',
   },
   {

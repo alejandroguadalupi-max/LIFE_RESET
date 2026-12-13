@@ -81,7 +81,9 @@ export function rollover(data: AppData, today: DateKey): AppData {
   }
 }
 
-const emptyEntry = (): JournalEntry => ({ gratitude: ['', '', ''], note: '' })
+const emptyEntry = (): JournalEntry => ({ gratitude: ['', '', ''], note: '', photos: [] })
+/** Fotos por día como máximo. */
+export const MAX_PHOTOS = 6
 
 function bump(activity: Record<DateKey, number>, day: DateKey | undefined, delta: number) {
   if (!day || delta === 0) return activity
@@ -98,13 +100,15 @@ export type Action =
   | { type: 'ADD_INTENTION'; text: string; today: DateKey }
   | { type: 'TOGGLE_INTENTION'; id: string; today: DateKey }
   | { type: 'DELETE_INTENTION'; id: string; today: DateKey }
-  | { type: 'ADD_EVENT'; event: Omit<LifeEvent, 'id'> }
+  | { type: 'ADD_EVENT'; event: Omit<LifeEvent, 'id'> & { id?: string } }
   | { type: 'UPDATE_EVENT'; id: string; patch: Partial<Omit<LifeEvent, 'id'>> }
   | { type: 'DELETE_EVENT'; id: string }
   | { type: 'SET_SLEEP'; day: DateKey; hours: number | null; today: DateKey }
   | { type: 'ADD_MINDFUL'; minutes: number; today: DateKey }
   | { type: 'MARK_BADGES'; ids: string[] }
-  | { type: 'SET_PHOTO'; day: DateKey; photo: string | null; today: DateKey }
+  | { type: 'ADD_PHOTO'; day: DateKey; photo: string; today: DateKey }
+  | { type: 'REMOVE_PHOTO'; day: DateKey; photo: string }
+  | { type: 'SET_COVER'; day: DateKey; photo: string }
   | { type: 'TOGGLE_NO_SPEND'; day: DateKey; today: DateKey }
   | { type: 'SET_SOCIAL'; day: DateKey; minutes: number | null; today: DateKey }
   | { type: 'ADD_URGE'; today: DateKey }
@@ -141,7 +145,7 @@ export type Action =
   | { type: 'DELETE_STEP'; goalId: string; stepId: string }
   // Bienestar
   | { type: 'SET_MOOD'; day: DateKey; mood: Mood; today: DateKey }
-  | { type: 'SET_JOURNAL'; day: DateKey; gratitude?: string[]; note?: string }
+  | { type: 'SET_JOURNAL'; day: DateKey; gratitude?: string[]; note?: string; title?: string }
   | { type: 'SET_WATER'; day: DateKey; value: number; today: DateKey }
   | { type: 'ADD_FOCUS'; minutes: number; today: DateKey }
   // Finanzas
@@ -195,7 +199,7 @@ export function reducer(state: AppData, action: Action): AppData {
     case 'ADD_EVENT': {
       const title = clean(action.event.title, 60)
       if (!title || !action.event.date) return state
-      return { ...state, events: [...state.events, { ...action.event, title, id: uid() }] }
+      return { ...state, events: [...state.events, { ...action.event, title, id: action.event.id || uid() }] }
     }
     case 'UPDATE_EVENT': {
       const p = { ...action.patch }
@@ -224,13 +228,24 @@ export function reducer(state: AppData, action: Action): AppData {
         activity: bump(state.activity, action.today, 1),
       }
     }
-    case 'SET_PHOTO': {
+    case 'ADD_PHOTO': {
+      if (action.day > action.today) return state
       const entry = state.journal[action.day] ?? emptyEntry()
-      const next = { ...entry }
-      if (action.photo) next.photo = action.photo
-      else delete next.photo
-      const firstContent = !entry.photo && !!action.photo
-      return { ...state, journal: { ...state.journal, [action.day]: next }, activity: firstContent ? bump(state.activity, action.day, 1) : state.activity }
+      if (entry.photos.includes(action.photo) || entry.photos.length >= MAX_PHOTOS) return state
+      const next = { ...entry, photos: [...entry.photos, action.photo] }
+      const first = entry.photos.length === 0
+      return { ...state, journal: { ...state.journal, [action.day]: next }, activity: first ? bump(state.activity, action.day, 1) : state.activity }
+    }
+    case 'REMOVE_PHOTO': {
+      const entry = state.journal[action.day]
+      if (!entry?.photos.includes(action.photo)) return state
+      const photos = entry.photos.filter((p) => p !== action.photo)
+      return { ...state, journal: { ...state.journal, [action.day]: { ...entry, photos } }, activity: photos.length ? state.activity : bump(state.activity, action.day, -1) }
+    }
+    case 'SET_COVER': {
+      const entry = state.journal[action.day]
+      if (!entry?.photos.includes(action.photo)) return state
+      return { ...state, journal: { ...state.journal, [action.day]: { ...entry, photos: [action.photo, ...entry.photos.filter((p) => p !== action.photo)] } } }
     }
     case 'TOGGLE_NO_SPEND': {
       if (action.day > action.today) return state
@@ -460,9 +475,10 @@ export function reducer(state: AppData, action: Action): AppData {
         ...entry,
         ...(action.gratitude ? { gratitude: action.gratitude.slice(0, 3).map((g) => g.slice(0, 120)) } : {}),
         ...(action.note !== undefined ? { note: action.note.slice(0, 5000) } : {}),
+        ...(action.title !== undefined ? { title: action.title.slice(0, 80) } : {}),
       }
       // Escribir en el diario cuenta como acción del día (una vez).
-      const wrote = (e: JournalEntry) => e.note.trim() !== '' || e.gratitude.some((g) => g.trim() !== '')
+      const wrote = (e: JournalEntry) => e.note.trim() !== '' || !!e.title?.trim() || e.gratitude.some((g) => g.trim() !== '')
       const delta = (wrote(next) ? 1 : 0) - (wrote(entry) ? 1 : 0)
       return { ...state, journal: { ...state.journal, [action.day]: next }, activity: bump(state.activity, action.day, delta) }
     }
@@ -621,7 +637,7 @@ export function normalize(raw: unknown): AppData | null {
         const mood = num(e?.mood)
         const gratitude = arr(e?.gratitude).map((g) => str(g))
         while (gratitude.length < 3) gratitude.push('')
-        return [day, { mood: mood >= 1 && mood <= 5 ? (mood as Mood) : undefined, gratitude: gratitude.slice(0, 3), note: str(e?.note), photo: optStr(e?.photo) }]
+        return [day, { mood: mood >= 1 && mood <= 5 ? (mood as Mood) : undefined, gratitude: gratitude.slice(0, 3), note: str(e?.note), title: optStr(e?.title), photos: [...new Set([...arr(e?.photos), e?.photo].filter((x): x is string => typeof x === 'string' && x !== ''))].slice(0, MAX_PHOTOS) }]
       }),
     ),
     water: obj(d.water),

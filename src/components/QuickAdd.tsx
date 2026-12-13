@@ -1,20 +1,19 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { CalendarHeart, Camera, CheckSquare, Compass, Droplet, Headphones, Leaf, PenLine, Plus, Wind } from 'lucide-react'
+import { CalendarHeart, Camera, CheckSquare, Compass, Leaf, PenLine, Plus } from 'lucide-react'
 import { MAX_GOALS } from '../lib/logic'
 import type { TabId } from './layout/tabs'
 import { newBadges } from '../lib/achievements'
 import { useApp } from '../state/AppContext'
 import { HabitSheet } from '../views/habits/HabitSheet'
-import { FocusOverlay } from '../views/today/Focus'
-import { BreathOverlay, EventSheet } from '../views/today/Wellbeing'
+import { EventSheet } from '../views/goals/EventSheet'
 import { useCelebrate } from './Confetti'
 import { Button, inputCls, Modal, useToast } from './ui'
 
-type Sheet = null | 'menu' | 'task' | 'goal' | 'habit' | 'event' | 'breath' | 'focus'
+type Sheet = null | 'menu' | 'task' | 'goal' | 'habit' | 'event'
 
 /** Botón flotante "+": apunta cualquier cosa en 2 toques, estés donde estés. */
 export function QuickAdd({ go }: { go: (t: TabId) => void }) {
-  const { data, today, actions } = useApp()
+  const { data, actions } = useApp()
   const toast = useToast()
   const [sheet, setSheet] = useState<Sheet>(null)
   const goalsFull = data.goals.length >= MAX_GOALS
@@ -30,20 +29,6 @@ export function QuickAdd({ go }: { go: (t: TabId) => void }) {
     { key: 'goal', icon: <Compass size={20} />, label: 'Propósito semana', color: 'bg-lilac text-lavender-dark', onClick: () => setSheet('goal'), disabled: goalsFull },
     { key: 'habit', icon: <Leaf size={20} />, label: 'Hábito', color: 'bg-mint-soft text-mint-dark', onClick: () => setSheet('habit') },
     { key: 'event', icon: <CalendarHeart size={20} />, label: 'Fecha', color: 'bg-orange-50 text-orange-500', onClick: () => setSheet('event') },
-    {
-      key: 'water',
-      icon: <Droplet size={20} />,
-      label: 'Vaso de agua',
-      color: 'bg-sky-100 text-sky-500',
-      onClick: () => {
-        const v = (data.water[today] ?? 0) + 1
-        actions.setWater(v)
-        toast({ emoji: '💧', message: v >= data.settings.waterGoal ? '¡Hidratación del día completada!' : `${v}/${data.settings.waterGoal} vasos hoy` })
-        setSheet(null)
-      },
-    },
-    { key: 'focus', icon: <Headphones size={20} />, label: `Focus ${data.settings.focusMinutes} min`, color: 'bg-lilac text-lavender-dark', onClick: () => setSheet('focus') },
-    { key: 'breath', icon: <Wind size={20} />, label: 'Respirar 1 min', color: 'bg-sky-100 text-sky-500', onClick: () => setSheet('breath') },
   ]
 
   return (
@@ -95,25 +80,6 @@ export function QuickAdd({ go }: { go: (t: TabId) => void }) {
       />
       <HabitSheet open={sheet === 'habit'} onClose={() => setSheet(null)} />
       <EventSheet state={sheet === 'event' ? { event: null } : null} onClose={() => setSheet(null)} />
-      {sheet === 'focus' && (
-        <FocusOverlay
-          minutes={data.settings.focusMinutes}
-          task={data.tasks.find((t) => !t.done && t.important)?.text ?? data.tasks.find((t) => !t.done)?.text}
-          onFinish={(m) => {
-            if (m > 0) actions.addFocus(m)
-            setSheet(null)
-          }}
-        />
-      )}
-      {sheet === 'breath' && (
-        <BreathOverlay
-          minutes={1}
-          onFinish={(m) => {
-            if (m > 0) actions.addMindful(m)
-            setSheet(null)
-          }}
-        />
-      )}
     </>
   )
 }
@@ -183,7 +149,7 @@ export function BadgeWatcher() {
       }
       actions.markBadges(fresh.map((b) => b.id))
       // Al abrir la app con logros antiguos sin celebrar, un solo aviso; después, uno por logro.
-      if (first.current && fresh.length > 1) toast({ emoji: '🏅', message: `Has desbloqueado ${fresh.length} logros. Míralos en Tú → Logros` })
+      if (first.current && fresh.length > 1) toast({ emoji: '🏅', message: `Has desbloqueado ${fresh.length} logros. Míralos en la pestaña Tú` })
       else {
         celebrate()
         toast({ emoji: fresh[0].emoji, message: `¡Logro desbloqueado! ${fresh[0].title}` })

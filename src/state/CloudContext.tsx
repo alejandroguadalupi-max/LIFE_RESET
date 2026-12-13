@@ -155,7 +155,7 @@ export function CloudProvider({ children }: { children: ReactNode }) {
       setStatus('syncing')
       const useCloudData = await confirm({
         title: 'Tienes datos en dos sitios',
-        message: `Este dispositivo y tu cuenta (${u.email}) tienen datos distintos. ¿Cuáles quieres usar? Los otros se guardan como copia en Ajustes, por si los necesitas.`,
+        message: `Este dispositivo y tu cuenta (${u.email}) tienen datos distintos. ¿Cuáles quieres usar?`,
         confirmLabel: 'Los de mi cuenta',
         cancelLabel: 'Los de este dispositivo',
         dismissible: false,
