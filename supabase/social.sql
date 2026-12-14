@@ -51,6 +51,15 @@ begin
   if char_length(n) < 2 then
     raise exception 'nickname_too_short';
   end if;
+  -- Dentro de una liga no puede haber dos nombres iguales (si no, no se sabe quién es quién).
+  if exists (
+    select 1 from public.league_members a
+    join public.league_members b on b.league_id = a.league_id and b.user_id <> me
+    join public.profiles p on p.user_id = b.user_id
+    where a.user_id = me and lower(p.nickname) = lower(n)
+  ) then
+    raise exception 'nickname_taken_in_league';
+  end if;
   insert into public.profiles (user_id, nickname) values (me, n)
   on conflict (user_id) do update set nickname = excluded.nickname;
   return json_build_object('nickname', n);
@@ -142,6 +151,14 @@ begin
   end if;
   if (select count(*) from public.league_members where league_id = lg.id) >= 50 then
     raise exception 'league_full';
+  end if;
+  if exists (
+    select 1 from public.league_members m
+    join public.profiles p on p.user_id = m.user_id
+    join public.profiles mine on mine.user_id = me
+    where m.league_id = lg.id and lower(p.nickname) = lower(mine.nickname)
+  ) then
+    raise exception 'nickname_taken_here';
   end if;
   if (select count(*) from public.league_members where user_id = me) >= 10 then
     raise exception 'too_many_leagues';
@@ -634,6 +651,177 @@ begin
 end $$;
 
 -- ---------------------------------------------------------------------------
+-- Foto del día: cada uno comparte una foto al día con la gente de sus ligas.
+-- Las fotos de HOY de los demás solo se ven si tú ya has compartido la tuya hoy.
+-- Archivos en Storage: league-photos/<user_id>/<día>-<algo>.jpg (bucket privado).
+-- ---------------------------------------------------------------------------
+create table if not exists public.league_photos (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  day        date not null,
+  path       text not null,
+  caption    text not null default '' check (char_length(caption) <= 120),
+  created_at timestamptz not null default now(),
+  unique (user_id, day)
+);
+create index if not exists league_photos_day on public.league_photos (day);
+
+create table if not exists public.photo_reactions (
+  photo_id   uuid not null references public.league_photos (id) on delete cascade,
+  user_id    uuid not null references auth.users (id) on delete cascade,
+  emoji      text not null,
+  created_at timestamptz not null default now(),
+  primary key (photo_id, user_id)
+);
+
+alter table public.league_photos enable row level security;
+alter table public.photo_reactions enable row level security;
+revoke all on public.league_photos, public.photo_reactions from anon, authenticated;
+
+create or replace function public.lr_shares_league(a uuid, b uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.league_members x join public.league_members y on y.league_id = x.league_id
+                 where x.user_id = a and y.user_id = b)
+$$;
+
+create or replace function public.lr_posted(p_user uuid, d date) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.league_photos where user_id = p_user and day = d)
+$$;
+
+-- ¿Puede «viewer» ver la foto de «owner» de ese día?
+create or replace function public.lr_photo_visible(viewer uuid, owner uuid, d date) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select viewer = owner
+      or (public.lr_shares_league(viewer, owner) and (d < public.lr_today() or public.lr_posted(viewer, public.lr_today())))
+$$;
+
+-- La usa la regla de Storage: solo se descargan fotos registradas que puedes ver.
+create or replace function public.lr_can_see_league_file(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.league_photos p where p.path = p_name and public.lr_photo_visible(auth.uid(), p.user_id, p.day))
+$$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('league-photos', 'league-photos', false, 3145728, array['image/jpeg'])
+on conflict (id) do update set public = false, file_size_limit = 3145728, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists "life-reset: ver fotos de mi liga" on storage.objects;
+create policy "life-reset: ver fotos de mi liga" on storage.objects
+  for select to authenticated using (bucket_id = 'league-photos' and public.lr_can_see_league_file(name));
+
+drop policy if exists "life-reset: subir mi foto del día" on storage.objects;
+create policy "life-reset: subir mi foto del día" on storage.objects
+  for insert to authenticated with check (bucket_id = 'league-photos' and (storage.foldername(name))[1] = (select auth.uid()::text));
+
+drop policy if exists "life-reset: borrar mi foto del día" on storage.objects;
+create policy "life-reset: borrar mi foto del día" on storage.objects
+  for delete to authenticated using (bucket_id = 'league-photos' and (storage.foldername(name))[1] = (select auth.uid()::text));
+
+-- Comparte (o cambia) tu foto de hoy. Devuelve la ruta de la anterior para borrarla.
+create or replace function public.share_day_photo(p_path text, p_caption text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := public.lr_uid();
+  d date := public.lr_today();
+  old text;
+  r public.league_photos;
+begin
+  perform public.lr_require_profile(me);
+  if p_path !~ ('^' || me::text || '/' || d::text || '-[a-z0-9]{4,20}\.jpg$') then
+    raise exception 'bad_photo';
+  end if;
+  select path into old from public.league_photos where user_id = me and day = d;
+  insert into public.league_photos (user_id, day, path, caption) values (me, d, p_path, public.lr_clean(p_caption, 120))
+  on conflict (user_id, day) do update set path = excluded.path, caption = excluded.caption, created_at = now()
+  returning * into r;
+  if old is not null and old <> p_path then
+    delete from public.photo_reactions where photo_id = r.id;
+  end if;
+  return json_build_object('id', r.id, 'old_path', case when old <> p_path then old end);
+end $$;
+
+create or replace function public.delete_day_photo(p_photo uuid) returns text
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := public.lr_uid();
+  pth text;
+begin
+  delete from public.league_photos where id = p_photo and user_id = me returning path into pth;
+  return pth;
+end $$;
+
+-- Fotos de los últimos 7 días de la gente de una liga.
+create or replace function public.league_photos(p_league uuid) returns json
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  me uuid := public.lr_uid();
+  d date := public.lr_today();
+begin
+  if not public.lr_is_member(p_league, me) then
+    raise exception 'not_member';
+  end if;
+  return json_build_object(
+    'today', d,
+    'posted_today', public.lr_posted(me, d),
+    'photos', coalesce((
+      select json_agg(x order by x.day desc, x.mine desc, x.created_at desc) from (
+        select p.id, p.day, p.created_at, pr.nickname, p.user_id = me as mine, p.caption,
+               not public.lr_photo_visible(me, p.user_id, p.day) as locked,
+               case when public.lr_photo_visible(me, p.user_id, p.day) then p.path end as path,
+               coalesce((select json_object_agg(e.emoji, e.n) from (select emoji, count(*) n from public.photo_reactions where photo_id = p.id group by emoji) e), '{}'::json) as reactions,
+               (select emoji from public.photo_reactions where photo_id = p.id and user_id = me) as my_reaction
+        from public.league_photos p
+        join public.league_members m on m.user_id = p.user_id and m.league_id = p_league
+        join public.profiles pr on pr.user_id = p.user_id
+        where p.day > d - 7
+      ) x), '[]'::json)
+  );
+end $$;
+
+create or replace function public.react_photo(p_photo uuid, p_emoji text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := public.lr_uid();
+  ph public.league_photos;
+begin
+  select * into ph from public.league_photos where id = p_photo;
+  if ph.id is null or ph.user_id = me or not public.lr_photo_visible(me, ph.user_id, ph.day) then
+    raise exception 'not_allowed';
+  end if;
+  if p_emoji is null or p_emoji = '' then
+    delete from public.photo_reactions where photo_id = p_photo and user_id = me;
+  elsif p_emoji in ('🔥', '👏', '😂', '😍', '💪') then
+    insert into public.photo_reactions (photo_id, user_id, emoji) values (p_photo, me, p_emoji)
+    on conflict (photo_id, user_id) do update set emoji = excluded.emoji, created_at = now();
+  else
+    raise exception 'not_allowed';
+  end if;
+end $$;
+
+-- Para la pantalla de Hoy: qué ha hecho hoy la gente de tus ligas.
+create or replace function public.friends_today() returns json
+language sql stable security definer set search_path = '' as $$
+  with me as (select public.lr_uid() as id, public.lr_today() as d),
+  friends as (
+    select distinct y.user_id from public.league_members x
+    join public.league_members y on y.league_id = x.league_id
+    where x.user_id = (select id from me) and y.user_id <> (select id from me)
+  )
+  select json_build_object(
+    'leagues', (select count(*) from public.league_members where user_id = (select id from me)),
+    'me', json_build_object(
+      'played', exists (select 1 from public.quiz_days where user_id = (select id from me) and day = (select d from me)),
+      'posted', public.lr_posted((select id from me), (select d from me))),
+    'friends', coalesce((
+      select json_agg(json_build_object(
+        'nickname', p.nickname,
+        'played', exists (select 1 from public.quiz_days q where q.user_id = f.user_id and q.day = (select d from me)),
+        'posted', public.lr_posted(f.user_id, (select d from me))) order by p.nickname)
+      from friends f join public.profiles p on p.user_id = f.user_id), '[]'::json))
+$$;
+
+-- ---------------------------------------------------------------------------
 -- Permisos de las funciones: solo usuarios con sesión (las internas, nadie desde fuera).
 -- ---------------------------------------------------------------------------
 do $$
@@ -643,7 +831,8 @@ begin
   foreach f in array array[
     'lr_today()', 'lr_clean(text, int)', 'lr_uid()', 'lr_is_member(uuid, uuid)', 'lr_require_profile(uuid)',
     'lr_quiz_secs(text)', 'lr_day_questions(date)', 'lr_quiz_streak(uuid, date)', 'lr_multiplier(int)',
-    'lr_quiz_expire(uuid, date)', 'lr_quiz_finish(uuid, date)', 'lr_reveal(public.quiz_plays)', 'lr_points(uuid, int)'
+    'lr_quiz_expire(uuid, date)', 'lr_quiz_finish(uuid, date)', 'lr_reveal(public.quiz_plays)', 'lr_points(uuid, int)',
+    'lr_shares_league(uuid, uuid)', 'lr_posted(uuid, date)', 'lr_photo_visible(uuid, uuid, date)'
   ] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
   end loop;
@@ -651,7 +840,9 @@ begin
     'get_my_profile()', 'set_nickname(text)', 'create_league(text, text)', 'join_league(text)', 'peek_league(text)',
     'leave_league(uuid)', 'kick_member(uuid, uuid)', 'my_leagues()', 'quiz_today()', 'quiz_start(int)',
     'quiz_answer(int, text)', 'league_standings(uuid, int)', 'my_year_summary(int)', 'post_story(text, text, text, boolean)',
-    'delete_my_story(uuid)', 'my_story_marks()', 'like_story(uuid, boolean)', 'report_story(uuid, text)'
+    'delete_my_story(uuid)', 'my_story_marks()', 'like_story(uuid, boolean)', 'report_story(uuid, text)',
+    'share_day_photo(text, text)', 'delete_day_photo(uuid)', 'league_photos(uuid)', 'react_photo(uuid, text)', 'friends_today()',
+    'lr_can_see_league_file(text)'
   ] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);

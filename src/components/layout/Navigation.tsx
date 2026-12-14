@@ -3,6 +3,14 @@ import { computeStreak } from '../../lib/stats'
 import { useApp } from '../../state/AppContext'
 import { Logo } from '../Logo'
 import { TABS, type TabId } from './tabs'
+import { useFriendsToday } from '../../views/league/friendsToday'
+
+/** Punto rojo en Liga si hoy aún te falta jugar el reto o subir tu foto. */
+function LeagueDot() {
+  const ft = useFriendsToday()
+  if (!ft || ft.leagues === 0 || (ft.me.played && ft.me.posted)) return null
+  return <span aria-label="Tienes cosas pendientes hoy" className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-cream" />
+}
 
 /** Barra superior: logo, pestañas (en pantallas grandes) y ajustes. */
 export function TopBar({ tab, onTab, onSettings }: { tab: TabId; onTab: (t: TabId) => void; onSettings: () => void }) {
@@ -20,7 +28,10 @@ export function TopBar({ tab, onTab, onSettings }: { tab: TabId; onTab: (t: TabI
               aria-current={tab === id ? 'page' : undefined}
               className={`flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[14px] font-semibold transition ${tab === id ? 'bg-lilac text-lavender-dark' : 'text-muted hover:text-ink'}`}
             >
-              <Icon size={16} />
+              <span className="relative">
+                <Icon size={16} />
+                {id === 'liga' && <LeagueDot />}
+              </span>
               {label}
             </button>
           ))}
@@ -70,7 +81,10 @@ export function TabBar({ tab, onTab }: { tab: TabId; onTab: (t: TabId) => void }
               className="flex flex-1 flex-col items-center gap-0.5 py-1 transition active:scale-95"
             >
               <span className={`grid h-8 w-14 place-items-center rounded-full transition-colors ${active ? 'bg-lilac text-lavender-dark' : 'text-muted'}`}>
-                <Icon size={20} strokeWidth={active ? 2.4 : 2} />
+                <span className="relative">
+                  <Icon size={20} strokeWidth={active ? 2.4 : 2} />
+                  {id === 'liga' && <LeagueDot />}
+                </span>
               </span>
               <span className={`text-[11px] font-semibold ${active ? 'text-lavender-dark' : 'text-muted'}`}>{label}</span>
             </button>

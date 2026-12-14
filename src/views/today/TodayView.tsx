@@ -19,6 +19,7 @@ import { TasksPanel } from './TasksPanel'
 import { useCloud } from '../../state/CloudContext'
 import { DailyGame } from '../league/DailyGame'
 import { WrappedBanner } from '../league/Wrapped'
+import { useFriendsToday } from '../league/friendsToday'
 
 export function TodayView({ go }: { go: (tab: TabId) => void }) {
   return (
@@ -42,16 +43,96 @@ export function TodayView({ go }: { go: (tab: TabId) => void }) {
   )
 }
 
-/** El reto del día: con cuenta se juega aquí mismo; sin cuenta, invita a la liga. */
+/** El reto del día y lo que ha hecho hoy tu liga. Sin cuenta, invita a la liga. */
 function GameTeaser({ onOpen }: { onOpen: () => void }) {
   const cloud = useCloud()
-  if (cloud.user) return <DailyGame compact goHabits={() => document.getElementById('habitos-hoy')?.scrollIntoView({ behavior: 'smooth' })} />
+  if (cloud.user)
+    return (
+      <>
+        <LeagueToday onOpen={onOpen} />
+        <DailyGame compact goHabits={() => document.getElementById('habitos-hoy')?.scrollIntoView({ behavior: 'smooth' })} />
+      </>
+    )
   if (!cloud.enabled) return null
   return (
-    <button onClick={onOpen} className="block w-full animate-fade-up rounded-[24px] bg-surface p-5 text-left ring-1 ring-black/[0.05] transition hover:ring-lavender/40">
-      <p className="text-[17px] font-extrabold text-ink">🏆 Reto del día</p>
-      <p className="mt-1 text-[14px] text-muted">3 preguntas curiosas en 1 minuto. Compite con tus amigos y a ver quién gana el año.</p>
+    <button
+      onClick={onOpen}
+      className="relative block w-full animate-fade-up overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1e1b4b] via-[#3b2a8a] to-[#7c3aed] p-5 text-left text-white shadow-[0_20px_50px_-24px_rgba(59,42,138,0.9)]"
+    >
+      <span className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[#f43f8e]/40 blur-3xl" />
+      <span className="relative block text-[20px] font-extrabold leading-tight">Compite con tus amigos</span>
+      <span className="relative mt-1.5 block text-[14px] leading-snug text-white/85">
+        🧠 Un reto de 1 minuto al día · 📸 la foto del día de cada uno · 🏆 gana quien más sume hasta el 31 de diciembre.
+      </span>
+      <span className="relative mt-4 inline-block rounded-full bg-white px-4 py-2 text-[14px] font-extrabold text-[#3b2a8a]">Crear mi liga</span>
     </button>
+  )
+}
+
+const AVATAR_COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899']
+function avatarColor(name: string) {
+  let h = 0
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  return AVATAR_COLORS[h % AVATAR_COLORS.length]
+}
+
+/** Quién de tu liga ha jugado ya y quién ha subido su foto hoy. */
+function LeagueToday({ onOpen }: { onOpen: () => void }) {
+  const ft = useFriendsToday()
+  if (!ft) return null
+  if (ft.leagues === 0) {
+    return (
+      <button onClick={onOpen} className="flex w-full animate-fade-up items-center gap-4 rounded-[24px] bg-surface p-4 text-left ring-1 ring-black/[0.05]">
+        <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#ff7a59] to-[#f43f8e] text-[24px]">👥</span>
+        <span className="min-w-0">
+          <span className="block text-[16px] font-extrabold text-ink">Crea tu liga</span>
+          <span className="block text-[13px] text-muted">Invita a tus amigos y competid cada día.</span>
+        </span>
+      </button>
+    )
+  }
+  const people = [{ nickname: 'Tú', ...ft.me }, ...ft.friends]
+  const played = people.filter((p) => p.played).length
+  const posted = ft.friends.filter((f) => f.posted).length
+  return (
+    <section className="animate-fade-up rounded-[28px] bg-surface p-5 ring-1 ring-black/[0.05]">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-[18px] font-extrabold text-ink">Tu liga hoy</h2>
+        <p className="text-[13px] font-semibold text-muted">
+          {played} de {people.length} {played === 1 ? 'ha jugado' : 'han jugado'}
+        </p>
+      </div>
+      <div className="-mx-5 mt-3 flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        {people.map((p, i) => (
+          <div key={i} className="w-14 shrink-0 text-center">
+            <div className="relative mx-auto h-14 w-14">
+              <span
+                className={`grid h-14 w-14 place-items-center rounded-full text-[20px] font-extrabold text-white ${p.played ? 'ring-[3px] ring-mint ring-offset-2 ring-offset-surface' : 'opacity-60'}`}
+                style={{ background: avatarColor(p.nickname) }}
+              >
+                {p.nickname.charAt(0).toUpperCase()}
+              </span>
+              {p.posted && <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-surface text-[13px] shadow">📸</span>}
+            </div>
+            <p className="mt-1.5 truncate text-[12px] font-semibold text-ink">{p.nickname}</p>
+          </div>
+        ))}
+      </div>
+      {!ft.me.posted && (
+        <button
+          onClick={onOpen}
+          className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#ff7a59] via-[#f43f8e] to-[#a855f7] px-4 py-3 text-left text-white shadow-[0_12px_26px_-14px_rgba(244,63,142,0.8)]"
+        >
+          <span className="text-[24px]">📸</span>
+          <span className="min-w-0">
+            <span className="block text-[15px] font-extrabold">Sube tu foto del día</span>
+            <span className="block text-[12px] text-white/90">
+              {posted > 0 ? `${posted} ${posted === 1 ? 'amigo ya ha subido la suya' : 'amigos ya han subido la suya'}. Sube la tuya para verlas.` : 'Las de tus amigos solo se ven si subes la tuya.'}
+            </span>
+          </span>
+        </button>
+      )}
+    </section>
   )
 }
 
@@ -136,20 +217,21 @@ function DayScoreCard() {
     pct === 100 ? 'Día completo.' : pct >= 75 ? 'Ya casi está.' : pct >= 40 ? 'Vas bien.' : pct > 0 ? 'Buen comienzo.' : 'Todavía no has marcado nada hoy.'
 
   return (
-    <Card className="relative overflow-hidden">
-      <div className="pointer-events-none absolute -right-16 -top-16 h-48 w-48 rounded-full bg-lilac/60 blur-2xl" />
+    <section className="relative animate-fade-up overflow-hidden rounded-[28px] bg-gradient-to-br from-accent-deep via-lavender-dark to-lavender p-5 text-white shadow-[0_22px_50px_-26px_var(--color-accent-deep)] sm:p-6">
+      <div className="pointer-events-none absolute -right-12 -top-14 h-48 w-48 rounded-full bg-white/20 blur-2xl" />
+      <div className="pointer-events-none absolute -bottom-16 -left-10 h-40 w-40 rounded-full bg-[#f43f8e]/25 blur-3xl" />
       <div className="relative flex items-center gap-5">
-        <Ring value={score} size={124} stroke={13}>
+        <Ring value={score} size={124} stroke={13} track="rgba(255,255,255,0.22)" color="#ffffff">
           <div className="text-center">
-            <p className="text-[34px] font-extrabold leading-none tracking-tight tabular-nums text-ink">{pct}%</p>
-            <p className="mt-0.5 text-[11px] font-semibold text-muted">tu día</p>
+            <p className="text-[34px] font-extrabold leading-none tracking-tight tabular-nums">{pct}%</p>
+            <p className="mt-0.5 text-[11px] font-semibold text-white/75">tu día</p>
           </div>
         </Ring>
         <div className="min-w-0 flex-1">
-          <p className="text-[15px] font-bold leading-snug text-ink">{message}</p>
+          <p className="text-[17px] font-extrabold leading-snug">{message}</p>
           {streak > 0 && (
-            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[12px] font-bold text-orange-500">
-              <Flame size={13} fill="currentColor" /> {streak} {streak === 1 ? 'día' : 'días'} de racha
+            <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white/20 px-2.5 py-1 text-[12px] font-bold backdrop-blur">
+              <Flame size={13} fill="#fdba74" className="text-orange-300" /> {streak} {streak === 1 ? 'día' : 'días'} de racha
             </span>
           )}
         </div>
@@ -158,14 +240,14 @@ function DayScoreCard() {
         {parts.map((p) => {
           const complete = p.done >= p.total
           return (
-            <div key={p.key} className={`rounded-2xl px-3 py-2.5 transition-colors ${complete ? 'bg-mint-soft' : 'bg-cream'}`}>
-              <p className={`text-[11px] font-semibold ${complete ? 'text-mint-dark' : 'text-muted'}`}>{p.label}</p>
-              <p className="text-[15px] font-bold tabular-nums text-ink">{p.key === 'diary' ? (complete ? '✍️ Hecho' : '—') : `${p.done}/${p.total}`}</p>
+            <div key={p.key} className={`rounded-2xl px-3 py-2.5 transition-colors ${complete ? 'bg-white text-[#27272a]' : 'bg-white/15'}`}>
+              <p className={`text-[11px] font-semibold ${complete ? 'text-[#2f9e62]' : 'text-white/75'}`}>{p.label}</p>
+              <p className="text-[15px] font-bold tabular-nums">{p.key === 'diary' ? (complete ? '✍️ Hecho' : '—') : `${p.done}/${p.total}`}</p>
             </div>
           )
         })}
       </div>
-    </Card>
+    </section>
   )
 }
 

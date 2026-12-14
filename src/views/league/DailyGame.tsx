@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { refreshFriendsToday } from './friendsToday'
 import { createPortal } from 'react-dom'
 import { Check, Lock, Send, X } from 'lucide-react'
 import { Card } from '../../components/Card'
@@ -186,6 +187,7 @@ export function DailyGame({ onFinished, goHabits, compact }: { onFinished?: () =
           onFinished={(s) => {
             setState(s)
             onFinished?.()
+            refreshFriendsToday()
           }}
         />
       )}

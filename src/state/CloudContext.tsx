@@ -430,6 +430,9 @@ export function CloudProvider({ children }: { children: ReactNode }) {
         const bucket = supabase!.storage.from(PHOTO_BUCKET)
         const { data: files } = await bucket.list(u.id, { limit: 1000 })
         if (files?.length) await bucket.remove(files.map((f) => `${u.id}/${f.name}`))
+        const shared = supabase!.storage.from('league-photos')
+        const { data: mine } = await shared.list(u.id, { limit: 1000 })
+        if (mine?.length) await shared.remove(mine.map((f) => `${u.id}/${f.name}`))
       } catch {
         // Si Storage falla, la cuenta se borra igualmente.
       }

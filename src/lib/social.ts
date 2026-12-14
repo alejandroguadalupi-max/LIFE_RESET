@@ -31,6 +31,10 @@ const MESSAGES: Record<string, string> = {
   body_too_short: 'Cuéntala con un poco más de detalle (mínimo 80 caracteres).',
   too_many_today: 'Ya has publicado 3 historias hoy. Vuelve mañana.',
   not_ready: 'Esto estará disponible muy pronto.',
+  nickname_taken_in_league: 'Alguien de tus ligas ya se llama así. Elige otro nombre.',
+  nickname_taken_here: 'En esa liga ya hay alguien con tu mismo nombre. Cámbiatelo y vuelve a intentarlo.',
+  bad_photo: 'No se ha podido subir la foto. Inténtalo de nuevo.',
+  not_allowed: 'No puedes hacer eso.',
 }
 
 function toError(err: { message?: string; code?: string } | null): SocialError {
@@ -224,4 +228,87 @@ export async function shareText(text: string): Promise<'shared' | 'copied' | 'fa
   } catch {
     return 'failed'
   }
+}
+
+/* ---------- Foto del día (se comparte con la gente de tus ligas) ---------- */
+
+export const LEAGUE_PHOTO_BUCKET = 'league-photos'
+export const REACTIONS = ['🔥', '👏', '😂', '😍', '💪'] as const
+
+export interface DayPhoto {
+  id: string
+  day: string
+  created_at: string
+  nickname: string
+  mine: boolean
+  caption: string
+  locked: boolean
+  path: string | null
+  reactions: Record<string, number>
+  my_reaction: string | null
+}
+
+export interface LeaguePhotos {
+  today: string
+  posted_today: boolean
+  photos: DayPhoto[]
+}
+
+export interface FriendsToday {
+  leagues: number
+  me: { played: boolean; posted: boolean }
+  friends: { nickname: string; played: boolean; posted: boolean }[]
+}
+
+/** El día de la app es el de Madrid (igual que en el servidor). */
+export const serverToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' }).format(new Date())
+
+export const leaguePhotos = (league: string) => rpc<LeaguePhotos>('league_photos', { p_league: league })
+export const friendsToday = () => rpc<FriendsToday>('friends_today')
+export const reactPhoto = (id: string, emoji: string | null) => rpc<void>('react_photo', { p_photo: id, p_emoji: emoji })
+
+/** Sube la foto y la registra como tu foto de hoy (si ya tenías una, la sustituye). */
+export async function shareDayPhoto(userId: string, blob: Blob, caption: string) {
+  if (!supabase) throw new SocialError('not_ready', MESSAGES.not_ready)
+  const rand = (Math.random().toString(36).slice(2) + 'xxxxxxxx').slice(0, 10)
+  const path = `${userId}/${serverToday()}-${rand}.jpg`
+  const bucket = supabase.storage.from(LEAGUE_PHOTO_BUCKET)
+  const up = await bucket.upload(path, blob, { contentType: 'image/jpeg', upsert: false })
+  if (up.error) throw toError({ message: /bucket/i.test(up.error.message) ? 'not_ready' : up.error.message })
+  try {
+    const r = await rpc<{ id: string; old_path: string | null }>('share_day_photo', { p_path: path, p_caption: caption })
+    if (r.old_path) void bucket.remove([r.old_path])
+    return r
+  } catch (e) {
+    void bucket.remove([path])
+    throw e
+  }
+}
+
+export async function deleteDayPhoto(id: string) {
+  const path = await rpc<string | null>('delete_day_photo', { p_photo: id })
+  if (path && supabase) await supabase.storage.from(LEAGUE_PHOTO_BUCKET).remove([path])
+}
+
+const signed = new Map<string, { url: string; until: number }>()
+
+/** Enlaces temporales para ver las fotos (Storage es privado). */
+export async function photoUrls(paths: string[]): Promise<Record<string, string>> {
+  const out: Record<string, string> = {}
+  const missing: string[] = []
+  for (const p of paths) {
+    const c = signed.get(p)
+    if (c && c.until > Date.now()) out[p] = c.url
+    else missing.push(p)
+  }
+  if (missing.length && supabase) {
+    const { data } = await supabase.storage.from(LEAGUE_PHOTO_BUCKET).createSignedUrls(missing, 3600)
+    for (const d of data ?? []) {
+      if (d.signedUrl && d.path) {
+        out[d.path] = d.signedUrl
+        signed.set(d.path, { url: d.signedUrl, until: Date.now() + 50 * 60 * 1000 })
+      }
+    }
+  }
+  return out
 }
