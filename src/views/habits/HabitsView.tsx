@@ -26,7 +26,6 @@ export function HabitsView() {
     <>
       <PageTitle
         title="Hábitos"
-        subtitle="La constancia gana a la motivación."
         right={
           <Button onClick={() => setSheet({ habit: null })} className="h-11 px-4">
             <Plus size={18} strokeWidth={2.5} /> Nuevo
@@ -82,7 +81,7 @@ export function HabitsView() {
           {dueToday.map((h) => (
             <HabitCard key={h.id} habit={h} onOpen={() => setSheet({ habit: h })} />
           ))}
-          {rest.length > 0 && <p className="mt-2 px-1 text-[11px] font-bold tracking-[0.14em] text-muted lg:col-span-2">HOY TOCA DESCANSAR</p>}
+          {rest.length > 0 && <p className="mt-2 px-1 text-[13px] font-semibold text-muted lg:col-span-2">Hoy no tocan</p>}
           {rest.map((h) => (
             <HabitCard key={h.id} habit={h} onOpen={() => setSheet({ habit: h })} />
           ))}

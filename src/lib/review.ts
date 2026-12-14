@@ -26,3 +26,8 @@ export function upcomingEvents(data: AppData, today: DateKey) {
 export function yearsOn(e: LifeEvent, next: DateKey) {
   return Number(next.slice(0, 4)) - Number(e.date.slice(0, 4))
 }
+
+/** Fechas importantes que caen un día concreto (las anuales, cada año). */
+export function eventsOn(data: AppData, day: DateKey): LifeEvent[] {
+  return data.events.filter((e) => (e.yearly ? e.date.slice(5) === day.slice(5) && day >= e.date : e.date === day))
+}

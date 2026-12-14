@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { BellOff, BellRing } from 'lucide-react'
+import { BellOff } from 'lucide-react'
 import { formatShort } from '../lib/date'
-import { addToCalendar } from '../lib/ics'
 import { upcomingEvents, yearsOn } from '../lib/review'
 import { useApp } from '../state/AppContext'
 import { useCelebrate } from './Confetti'
@@ -56,8 +55,7 @@ export function EventsPopup() {
   return (
     <Modal open={open && hasItems} onClose={close}>
       <div className="-mt-2 text-center">
-        <p className="text-[11px] font-bold tracking-[0.2em] text-lavender">SE ACERCA</p>
-        <h2 className="mt-1 text-[22px] font-extrabold text-ink">{items.length === 1 ? 'No te olvides' : 'Tienes fechas cerca'}</h2>
+        <h2 className="text-[22px] font-extrabold text-ink">{items.length === 1 ? 'No te olvides' : 'Tienes fechas cerca'}</h2>
       </div>
       <ul className="mt-5 space-y-2.5">
         {items.map(({ event, next, daysLeft }) => {
@@ -96,15 +94,6 @@ export function EventsPopup() {
       <Button className="mt-5 w-full" onClick={close}>
         Entendido
       </Button>
-      <button
-        onClick={() => {
-          addToCalendar(items.map((x) => x.event))
-          close()
-        }}
-        className="mt-2 flex w-full items-center justify-center gap-1.5 rounded-2xl py-2.5 text-[13px] font-bold text-lavender-dark transition hover:bg-lilac/50"
-      >
-        <BellRing size={15} /> Avisarme también en el móvil
-      </button>
     </Modal>
   )
 }

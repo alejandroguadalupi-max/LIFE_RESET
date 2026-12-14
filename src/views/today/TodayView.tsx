@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { CalendarHeart, Flame, Plus, Sparkles } from 'lucide-react'
+import { CalendarHeart, Flame, MoreHorizontal, Plus, Sparkles } from 'lucide-react'
 import { Card } from '../../components/Card'
 import { EmptyState } from '../../components/EmptyState'
 import { CheckCircle } from '../../components/ItemRow'
@@ -47,7 +47,7 @@ function Greeting() {
         {greeting(now)}
         {name && (
           <>
-            , <span className="bg-gradient-to-r from-lavender to-accent-deep bg-clip-text text-transparent">{name}</span>
+            , <span className="text-lavender-dark">{name}</span>
           </>
         )}
       </h1>
@@ -63,7 +63,7 @@ function UpcomingCard({ onOpen }: { onOpen: () => void }) {
   const soon = upcomingEvents(data, today).filter((x) => x.daysLeft <= 5)
   if (!soon.length) return null
   return (
-    <Card eyebrow="COMING UP" title="Se acerca" icon={<CalendarHeart size={19} />}>
+    <Card title="Próximas fechas" icon={<CalendarHeart size={19} />}>
       <ul className="-mx-2 space-y-1">
         {soon.map(({ event, next, daysLeft }) => {
           const d = fromKey(next)
@@ -113,7 +113,7 @@ function DayScoreCard() {
   const streak = computeStreak(data.visits, today)
   const pct = Math.round(score * 100)
   const message =
-    pct === 100 ? '¡Día perfecto! Eres imparable 🎉' : pct >= 75 ? 'Casi lo tienes. ¡Un último empujón!' : pct >= 40 ? 'Vas muy bien, sigue así.' : pct > 0 ? 'Buen comienzo. Paso a paso.' : 'Tu día empieza con el primer check.'
+    pct === 100 ? 'Día completo.' : pct >= 75 ? 'Ya casi está.' : pct >= 40 ? 'Vas bien.' : pct > 0 ? 'Buen comienzo.' : 'Todavía no has marcado nada hoy.'
 
   return (
     <Card className="relative overflow-hidden">
@@ -126,8 +126,7 @@ function DayScoreCard() {
           </div>
         </Ring>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold tracking-[0.16em] text-lavender">DAILY SCORE</p>
-          <p className="mt-0.5 text-[15px] font-bold leading-snug text-ink">{message}</p>
+          <p className="text-[15px] font-bold leading-snug text-ink">{message}</p>
           {streak > 0 && (
             <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-orange-50 px-2.5 py-1 text-[12px] font-bold text-orange-500">
               <Flame size={13} fill="currentColor" /> {streak} {streak === 1 ? 'día' : 'días'} de racha
@@ -231,6 +230,7 @@ function HabitsPanel({ onManage }: { onManage: () => void }) {
   const { data, today } = useApp()
   const toggle = useHabitToggle()
   const [creating, setCreating] = useState(false)
+  const [editing, setEditing] = useState<Habit | null>(null)
   const due = dueHabits(data, today)
   const done = due.filter((h) => isDone(data, h, today)).length
 
@@ -246,7 +246,7 @@ function HabitsPanel({ onManage }: { onManage: () => void }) {
       ) : (
         <ul className="-mx-2">
           {due.map((h) => (
-            <HabitRow key={h.id} habit={h} done={isDone(data, h, today)} streak={habitStreak(data, h, today)} onToggle={() => toggle(h)} />
+            <HabitRow key={h.id} habit={h} done={isDone(data, h, today)} streak={habitStreak(data, h, today)} onToggle={() => toggle(h)} onEdit={() => setEditing(h)} />
           ))}
         </ul>
       )}
@@ -260,12 +260,15 @@ function HabitsPanel({ onManage }: { onManage: () => void }) {
           </Button>
         )}
       </div>
-      <HabitSheet open={creating} onClose={() => setCreating(false)} />
+      <HabitSheet open={creating || !!editing} habit={editing} onClose={() => {
+        setCreating(false)
+        setEditing(null)
+      }} />
     </div>
   )
 }
 
-function HabitRow({ habit, done, streak, onToggle }: { habit: Habit; done: boolean; streak: number; onToggle: () => void }) {
+function HabitRow({ habit, done, streak, onToggle, onEdit }: { habit: Habit; done: boolean; streak: number; onToggle: () => void; onEdit: () => void }) {
   return (
     <li className="flex animate-fade-up items-center gap-3 rounded-2xl px-2 py-1.5 transition-colors hover:bg-cream">
       <CheckCircle done={done} onClick={onToggle} label={`${done ? 'Desmarcar' : 'Completar'} hábito: ${habit.name}`} />
@@ -274,6 +277,9 @@ function HabitRow({ habit, done, streak, onToggle }: { habit: Habit; done: boole
         <span className={`truncate text-[15px] transition-colors ${done ? 'text-muted line-through decoration-mint/70' : 'text-ink'}`}>{habit.name}</span>
       </button>
       {streak > 1 && <span className="shrink-0 text-[12px] font-bold text-orange-400">🔥 {streak}</span>}
+      <button onClick={onEdit} aria-label={`Editar o eliminar ${habit.name}`} className="shrink-0 rounded-full p-1.5 text-muted/70 transition hover:bg-lilac/60 hover:text-ink">
+        <MoreHorizontal size={18} />
+      </button>
     </li>
   )
 }

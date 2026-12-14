@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react'
-import { BellRing, Trash2 } from 'lucide-react'
+import { Trash2 } from 'lucide-react'
 import { Button, inputCls, Label, Modal, useConfirm, useToast } from '../../components/ui'
-import { addToCalendar } from '../../lib/ics'
 import { uid } from '../../lib/id'
-import type { LifeEvent } from '../../lib/types'
+import type { DateKey, LifeEvent } from '../../lib/types'
 import { useApp } from '../../state/AppContext'
 
 const EVENT_EMOJIS = ['🎂', '✈️', '🎉', '💍', '🎓', '🏖️', '🎄', '❤️', '🏃', '📚', '💼', '🏥', '🎁', '🎤', '🏠', '📅']
 
-/** Crear o editar una fecha importante. Se puede llevar al calendario del móvil con avisos. */
-export function EventSheet({ state, onClose }: { state: { event: LifeEvent | null } | null; onClose: () => void }) {
+export type EventSheetState = { event: LifeEvent | null; date?: DateKey } | null
+
+/** Crear o editar una fecha importante. */
+export function EventSheet({ state, onClose }: { state: EventSheetState; onClose: () => void }) {
   const { today, actions } = useApp()
   const confirm = useConfirm()
   const toast = useToast()
@@ -22,28 +23,26 @@ export function EventSheet({ state, onClose }: { state: { event: LifeEvent | nul
   useEffect(() => {
     if (!state) return
     setTitle(editing?.title ?? '')
-    setEmoji(editing?.emoji ?? '🎂')
-    setDate(editing?.date ?? today)
+    setEmoji(editing?.emoji ?? '📅')
+    setDate(editing?.date ?? state.date ?? today)
     setYearly(editing?.yearly ?? false)
   }, [state, editing, today])
 
-  const save = (withCalendar: boolean) => {
+  const save = () => {
     const name = title.trim().replace(/\s+/g, ' ').slice(0, 60)
     if (!name || !date) return
-    const event: LifeEvent = { id: editing?.id ?? uid(), title: name, emoji, date, yearly }
     if (editing) actions.updateEvent(editing.id, { title: name, emoji, date, yearly })
-    else actions.addEvent(event)
-    if (withCalendar) addToCalendar([event], name.toLowerCase().replace(/[^a-z0-9]+/g, '-'))
-    toast({ emoji, message: withCalendar ? 'Te avisará tu calendario: 1 semana antes, el día antes y el mismo día' : editing ? 'Fecha actualizada' : 'Fecha guardada. Te avisaremos al abrir la app.' })
+    else actions.addEvent({ id: uid(), title: name, emoji, date, yearly })
+    toast({ emoji, message: editing ? 'Fecha actualizada' : 'Fecha guardada' })
     onClose()
   }
 
   return (
-    <Modal open={!!state} onClose={onClose} title={editing ? 'Editar fecha' : 'Nueva fecha importante'}>
+    <Modal open={!!state} onClose={onClose} title={editing ? 'Editar fecha' : 'Nueva fecha'}>
       <form
         onSubmit={(e) => {
           e.preventDefault()
-          save(false)
+          save()
         }}
       >
         <Label>¿Qué es?</Label>
@@ -56,6 +55,7 @@ export function EventSheet({ state, onClose }: { state: { event: LifeEvent | nul
                 type="button"
                 key={e}
                 onClick={() => setEmoji(e)}
+                aria-label={`Emoji ${e}`}
                 className={`grid aspect-square place-items-center rounded-xl text-xl transition ${emoji === e ? 'bg-lilac ring-2 ring-lavender' : 'hover:bg-cream'}`}
               >
                 {e}
@@ -75,12 +75,8 @@ export function EventSheet({ state, onClose }: { state: { event: LifeEvent | nul
           <input type="checkbox" checked={yearly} onChange={(e) => setYearly(e.target.checked)} className="h-5 w-5 accent-[var(--color-lavender)]" />
         </label>
 
-        <Button type="button" className="mt-5 w-full" disabled={!title.trim() || !date} onClick={() => save(true)}>
-          <BellRing size={17} /> {editing ? 'Guardar y avisarme en el móvil' : 'Añadir y avisarme en el móvil'}
-        </Button>
-        <p className="mt-1.5 text-center text-[11px] leading-snug text-muted">Se añade a tu calendario con avisos 1 semana antes, el día antes y el mismo día, aunque no abras la app.</p>
-        <Button type="submit" variant="ghost" className="mt-3 w-full" disabled={!title.trim() || !date}>
-          {editing ? 'Solo guardar cambios' : 'Solo guardar aquí'}
+        <Button type="submit" className="mt-5 w-full" disabled={!title.trim() || !date}>
+          {editing ? 'Guardar cambios' : 'Guardar fecha'}
         </Button>
         {editing && (
           <Button
@@ -88,7 +84,7 @@ export function EventSheet({ state, onClose }: { state: { event: LifeEvent | nul
             variant="soft-danger"
             className="mt-2 w-full"
             onClick={async () => {
-              if (await confirm({ title: '¿Borrar esta fecha?', message: 'Si la añadiste a tu calendario, bórrala también allí.', confirmLabel: 'Borrar', danger: true })) {
+              if (await confirm({ title: '¿Borrar esta fecha?', confirmLabel: 'Borrar', danger: true })) {
                 actions.deleteEvent(editing.id)
                 onClose()
               }

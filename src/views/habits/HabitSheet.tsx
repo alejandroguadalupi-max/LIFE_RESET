@@ -131,16 +131,14 @@ export function HabitSheet({ open, habit, onClose }: { open: boolean; habit?: Ha
           </div>
         )}
 
-        <div className="mt-6 flex gap-3">
-          {habit && (
-            <Button type="button" variant="soft-danger" onClick={remove} aria-label="Eliminar hábito" className="px-4">
-              <Trash2 size={18} />
-            </Button>
-          )}
-          <Button type="submit" disabled={!valid} className="flex-1">
-            {habit ? 'Guardar cambios' : 'Crear hábito'}
+        <Button type="submit" disabled={!valid} className="mt-6 w-full">
+          {habit ? 'Guardar cambios' : 'Crear hábito'}
+        </Button>
+        {habit && (
+          <Button type="button" variant="soft-danger" onClick={remove} className="mt-2 w-full">
+            <Trash2 size={17} /> Eliminar hábito
           </Button>
-        </div>
+        )}
       </form>
     </Modal>
   )

@@ -33,7 +33,7 @@ export function Welcome({ onAuth }: { onAuth: (m: AuthMode) => void }) {
           <br />
           en 5 minutos al día
         </h2>
-        <p className="mt-1.5 text-center text-sm text-muted">Your life, one reset at a time.</p>
+        <p className="mt-1.5 text-center text-sm text-muted">Organiza tu día en 5 minutos.</p>
 
         <ul className="mt-5 grid grid-cols-2 gap-2">
           {STEPS.map(([emoji, text]) => (

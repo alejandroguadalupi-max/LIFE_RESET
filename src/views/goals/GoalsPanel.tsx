@@ -32,7 +32,7 @@ export function GoalsPanel() {
       )}
 
       {achieved.length > 0 && (
-        <Card eyebrow="ACHIEVED" title={`Conseguidas · ${achieved.length}`} icon={<Trophy size={19} />}>
+        <Card title={`Conseguidas · ${achieved.length}`} icon={<Trophy size={19} />}>
           <ul className="-mx-2">
             {achieved.map((g) => (
               <li key={g.id}>
@@ -67,8 +67,7 @@ function FirstGoal() {
   const [why, setWhy] = useState('')
   return (
     <section className="animate-fade-up rounded-[28px] bg-gradient-to-br from-lavender to-accent-deep p-6 text-white shadow-[0_20px_50px_-20px_var(--color-lavender)]">
-      <p className="text-[11px] font-bold tracking-[0.18em] opacity-90">EMPIEZA AQUÍ</p>
-      <h2 className="mt-1 text-[24px] font-extrabold leading-tight">¿Qué quieres conseguir?</h2>
+      <h2 className="text-[24px] font-extrabold leading-tight">¿Qué quieres conseguir?</h2>
       <p className="mt-1 text-[13px] opacity-90">Una meta de verdad: algo que te haga sentir orgulloso cuando lo logres.</p>
       <form
         className="mt-4 space-y-2.5"
@@ -104,14 +103,11 @@ function GoalCard({ goal, onOpen }: { goal: LifeGoal; onOpen: () => void }) {
   return (
     <Card>
       <button onClick={onOpen} className="block w-full text-left">
-        <p className="text-[11px] font-bold tracking-[0.16em] text-lavender">
-          MI META · DÍA {days}
-        </p>
-        <h3 className="mt-1 text-[20px] font-extrabold leading-tight tracking-tight text-ink">{goal.title}</h3>
+        <h3 className="text-[20px] font-extrabold leading-tight tracking-tight text-ink">{goal.title}</h3>
         {goal.why && <p className="mt-1 text-[13px] italic text-muted">«{goal.why}»</p>}
         <p className="mt-2 text-[12px] font-semibold text-muted">
-          {goal.notes.length === 0
-            ? 'Aún no has apuntado ningún avance'
+          Día {days} · {goal.notes.length === 0
+            ? 'aún sin avances'
             : `${goal.notes.length} ${goal.notes.length === 1 ? 'avance' : 'avances'} · el último ${sinceLast === 0 ? 'hoy' : sinceLast === 1 ? 'ayer' : `hace ${sinceLast} días`}`}
         </p>
         {last && <p className="mt-2 line-clamp-2 rounded-2xl bg-cream px-3 py-2 text-[14px] text-ink/85">{last.text}</p>}
@@ -158,7 +154,7 @@ function GoalSheet({ goal, onClose, onEdit }: { goal: LifeGoal | null; onClose: 
           <h3 className="text-[22px] font-extrabold leading-tight tracking-tight text-ink">{goal.title}</h3>
           {goal.why && <p className="mt-1 text-[14px] italic text-muted">«{goal.why}»</p>}
 
-          <p className="mt-5 text-[12px] font-bold tracking-[0.12em] text-muted">LO QUE HAS HECHO</p>
+          <p className="mt-5 text-[15px] font-bold text-ink">Lo que has hecho</p>
           {goal.notes.length === 0 ? (
             <p className="mt-2 rounded-2xl bg-cream px-4 py-3 text-[13px] text-muted">Todavía nada. El primer paso es el más importante.</p>
           ) : (

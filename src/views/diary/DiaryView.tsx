@@ -55,7 +55,7 @@ export function DiaryView() {
 
   return (
     <>
-      <PageTitle title="Diario" subtitle="Lo que escribes hoy queda guardado para siempre." />
+      <PageTitle title="Diario" />
       <DiaryStats />
       <div className="mb-4 max-w-md">
         <Segmented
@@ -483,7 +483,7 @@ function DaySummaryCard({ s }: { s: DaySummary }) {
   ].filter(Boolean) as string[]
   const empty = s.habitsDue === 0 && s.tasksDone.length === 0 && facts.length === 0
   return (
-    <Card eyebrow="TU DÍA EN DATOS" title="Lo que hiciste">
+    <Card title="Lo que hiciste">
       {s.habitsDue > 0 && (
         <div>
           <p className="mb-2 text-[12px] font-bold text-muted">
@@ -540,7 +540,7 @@ function MemoryCard({ day, label, onOpen }: { day: DateKey; label: string; onOpe
         </div>
       )}
       <div className="p-4">
-        <p className="text-[11px] font-bold tracking-[0.16em] text-lavender">✨ {label.toUpperCase()}</p>
+        <p className="text-[12px] font-semibold text-lavender-dark">{label}</p>
         {j?.title && <p className="mt-1 text-[16px] font-extrabold leading-snug text-ink">{j.title}</p>}
         {(j?.note || !j?.title) && <p className="mt-1 line-clamp-3 text-[14px] leading-relaxed text-ink/85">{j?.note || 'Un día que guardaste con una foto.'}</p>}
       </div>
@@ -617,7 +617,7 @@ function StoryTab({ onOpen }: { onOpen: (d: DateKey) => void }) {
             lastMonth = month
             return (
               <li key={d}>
-                {header && <p className="mb-2 mt-4 px-1 text-[12px] font-bold uppercase tracking-[0.14em] text-muted first:mt-0">{month}</p>}
+                {header && <p className="mb-2 mt-4 px-1 text-[13px] font-bold text-muted first:mt-0">{month.charAt(0).toUpperCase() + month.slice(1)}</p>}
                 <DayRow s={daySummary(data, d)} onOpen={() => onOpen(d)} />
               </li>
             )

@@ -53,7 +53,7 @@ export function TasksPanel() {
             {pending.length > 0 && <ul className="-mx-2">{pending.map(row)}</ul>}
             {completed.length > 0 && (
               <div className={pending.length > 0 ? 'mt-3 border-t border-black/[0.05] pt-3' : ''}>
-                <p className="mb-1 px-0.5 text-[11px] font-bold tracking-[0.14em] text-muted">COMPLETADAS · {completed.length}</p>
+                <p className="mb-1 px-0.5 text-[13px] font-semibold text-muted">Completadas ({completed.length})</p>
                 <ul className="-mx-2">{completed.map(row)}</ul>
               </div>
             )}

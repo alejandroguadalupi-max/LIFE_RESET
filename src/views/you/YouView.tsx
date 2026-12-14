@@ -12,11 +12,11 @@ export function YouView() {
   const best = Math.max(streak, bestStreak(data.visits))
   const total = Object.keys(data.visits).filter((d) => d <= today).length
   const message =
-    streak >= 30 ? 'Esto ya es parte de ti. Imparable.' : streak >= 7 ? 'Más de una semana seguida. Sigue así.' : streak >= 2 ? 'Vas cogiendo ritmo. Vuelve mañana.' : 'Cada día cuenta. Vuelve mañana y empieza tu racha.'
+    streak >= 30 ? 'Ya es parte de tu rutina.' : streak >= 7 ? 'Más de una semana seguida. Sigue así.' : streak >= 2 ? 'Vas cogiendo ritmo. Vuelve mañana.' : 'Cada día cuenta. Vuelve mañana y empieza tu racha.'
 
   return (
     <>
-      <PageTitle title="Tú" subtitle="Tu constancia, día a día." />
+      <PageTitle title="Tú" />
       <div className="mx-auto grid max-w-2xl gap-4">
         <section className="relative animate-fade-up overflow-hidden rounded-[28px] bg-gradient-to-br from-lavender via-lavender to-accent-deep p-6 text-white shadow-[0_20px_50px_-20px_var(--color-lavender)]">
           <div className="pointer-events-none absolute -right-12 -top-12 h-44 w-44 rounded-full bg-white/15" />
@@ -44,7 +44,7 @@ export function YouView() {
           </div>
         </section>
 
-        <Card eyebrow="CONSISTENCY" title="Tu constancia">
+        <Card title="Tu constancia">
           <Heatmap
             today={today}
             weeks={20}

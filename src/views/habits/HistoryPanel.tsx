@@ -117,7 +117,7 @@ function AllHabitsYear({ data, year, today }: { data: AppData; year: number; tod
   }, [data, year, today])
 
   return (
-    <Card eyebrow="ALL HABITS" title="Todos tus hábitos">
+    <Card title="Todos tus hábitos">
       <div className="mb-4 grid grid-cols-3 gap-2 text-center">
         <Stat value={stats.done} label="completados" />
         <Stat value={`${stats.rate}%`} label="cumplimiento" />

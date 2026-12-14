@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CalendarHeart, Target } from 'lucide-react'
+import { CalendarDays, Target } from 'lucide-react'
 import { PageTitle } from '../../components/Card'
 import { Segmented } from '../../components/ui'
 import { EventsPanel } from './EventsPanel'
@@ -12,17 +12,14 @@ export function MetasView() {
   const [section, setSection] = useState<Section>('goals')
   return (
     <>
-      <PageTitle
-        title={section === 'goals' ? 'Metas' : 'Fechas'}
-        subtitle={section === 'goals' ? 'Lo que quieres conseguir y lo que haces cada día para lograrlo.' : 'Lo que viene. Te avisaremos cuando falten 5 días.'}
-      />
+      <PageTitle title={section === 'goals' ? 'Metas' : 'Calendario'} />
       <div className="mb-4 max-w-md">
         <Segmented
           value={section}
           onChange={setSection}
           options={[
             { value: 'goals', label: <><Target size={15} /> Mis metas</> },
-            { value: 'dates', label: <><CalendarHeart size={15} /> Fechas</> },
+            { value: 'dates', label: <><CalendarDays size={15} /> Calendario</> },
           ]}
         />
       </div>

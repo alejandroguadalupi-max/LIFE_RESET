@@ -77,9 +77,8 @@ export function SettingsSheet({ open, onClose, onAuth }: { open: boolean; onClos
 
       <InstallCard />
 
-      <div className="mt-6 flex flex-col items-center gap-2">
+      <div className="mt-6 flex justify-center">
         <Logo height={34} />
-        <p className="text-[12px] font-semibold text-muted">Your life, one reset at a time.</p>
       </div>
     </Modal>
   )
