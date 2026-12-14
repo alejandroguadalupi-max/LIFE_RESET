@@ -708,7 +708,9 @@ on conflict (id) do update set public = false, file_size_limit = 3145728, allowe
 
 drop policy if exists "life-reset: ver fotos de mi liga" on storage.objects;
 create policy "life-reset: ver fotos de mi liga" on storage.objects
-  for select to authenticated using (bucket_id = 'league-photos' and public.lr_can_see_league_file(name));
+  for select to authenticated using (
+    bucket_id = 'league-photos'
+    and ((storage.foldername(name))[1] = (select auth.uid()::text) or public.lr_can_see_league_file(name)));
 
 drop policy if exists "life-reset: subir mi foto del día" on storage.objects;
 create policy "life-reset: subir mi foto del día" on storage.objects
