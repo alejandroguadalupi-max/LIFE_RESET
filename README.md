@@ -1,9 +1,8 @@
 # LIFE RESET
 
-> Your life, one reset at a time.
 > Organiza tu vida en 5 minutos al día.
 
-Tu vida y tu progreso en una app, pensada para ayudarte a usar menos las redes sociales: hábitos diarios, tareas del día, historias reales de superación para motivarte, un diario con fotos que se guarda para siempre, metas y fechas importantes. Funciona desde un enlace, sin instalar nada, y se puede añadir a la pantalla de inicio.
+Tu vida y tu progreso en una app, pensada para ayudarte a usar menos las redes sociales: hábitos diarios, tareas del día, historias reales de superación (y las de la comunidad), un **reto diario para competir en ligas con amigos**, un diario con fotos que se guarda para siempre, metas y fechas importantes. Funciona desde un enlace, sin instalar nada, y se puede añadir a la pantalla de inicio.
 
 **Tecnología:** React 19 · TypeScript · Vite · Tailwind CSS 4 · Lucide Icons. Supabase (opcional) para cuentas, sincronización y fotos.
 
@@ -13,12 +12,13 @@ Tu vida y tu progreso en una app, pensada para ayudarte a usar menos las redes s
 
 | Pestaña | Contenido |
 |---|---|
-| **Hoy** | Saludo · **puntuación del día** (hábitos + tareas + diario) · racha de días entrando · **hábitos diarios y tareas de hoy en una sola tarjeta: deslizas a la izquierda para pasar de una a otra** · tu dosis de dopamina del día · **fechas que se acercan** (≤ 5 días) con hoja de calendario |
-| **Hábitos** | Hábitos **diarios** (siempre los mismos, todos los días) · **historial completo**: un círculo por cada día del año, para todos juntos y para cada uno · racha por hábito · últimos 7 días (se puede corregir un olvido) · ficha con racha, mejor racha, % de 30 días y mapa de calor |
-| **Dopamina** | **Un feed vertical tipo TikTok de historias reales de éxito** (47 historias documentadas, con fuente y lección): deslizas y sigues viendo, sin fin. Cada pocas historias, una tarjeta **“Para y piensa”** (tu vida en semanas, los arrepentimientos más comunes, Séneca…). Todo pensado para motivarte a creer en ti y aprovechar tu potencial en vez de perder el tiempo. En ordenador, con las flechas del teclado |
+| **Hoy** | Saludo · **puntuación del día** (hábitos + tareas + diario) · racha de días entrando · **hábitos diarios y tareas de hoy en una sola tarjeta: deslizas a la izquierda para pasar de una a otra** · tu dosis de dopamina del día · **reto del día** · **próximas fechas** (≤ 5 días) |
+| **Hábitos** | Hábitos **diarios** (siempre los mismos, todos los días); se editan o eliminan con el botón **⋯** de cada hábito · **historial completo**: un círculo por cada día del año, para todos juntos y para cada uno · racha por hábito · últimos 7 días (se puede corregir un olvido) · ficha con racha, mejor racha, % de 30 días y mapa de calor |
+| **Dopamina** | **Feed vertical tipo TikTok.** Cada historia (47 reales, con fuente) se cuenta **por partes, como un story**: empieza con un gancho sin nombre (“¿Sabes quién es?”), toca para descubrirlo y seguir; toca a la izquierda para volver. Cada pocas historias, una tarjeta **“Para y piensa”**. **Comunidad:** los usuarios con cuenta publican su propia historia de superación (con nombre o anónima); se puede dar “me gusta” y denunciar. Las de la comunidad también aparecen mezcladas en “Para ti” |
+| **Liga** | **Reto diario:** 3 preguntas curiosas al día, las mismas para todos, una sola partida (20 s por pregunta, 30 s las de “adivina el número”). Se desbloquea al registrar hábitos, pero los hábitos no puntúan. **Racha de días jugando:** ×1,2 desde 3 días, ×1,5 desde 7, ×2 desde 30. Resultado para compartir con cuadrados 🟩🟨🟥. **Ligas de amigos** independientes (código o enlace de invitación, hasta 50 jugadores), clasificación individual por puntos. La temporada es el año natural y termina el **31 de diciembre** con el **resumen del año** (tipo Wrapped: días, hábitos, tareas, diario, metas, reto y puesto en cada liga) |
 | **Diario** | Racha de escritura, días escritos y fotos · **Hoy:** **hasta 6 fotos** (portada + miniaturas, visor a pantalla completa), **titular del día**, ánimo, preguntas que te ayudan a escribir, contador de palabras, 3 gratitudes y **recuerdos** de hace una semana, un mes y un año · **solo se escribe el día de hoy: a medianoche la página se cierra y queda guardada para siempre** · **Tu historia:** calendario del mes con la portada o el ánimo de cada día, buscador (sin importar tildes), un recuerdo al azar y la línea del tiempo |
-| **Metas** | **Mis metas:** te pregunta qué quieres conseguir y por qué; cada día escribes **qué has hecho para acercarte** y se va formando la historia de esa meta; al lograrla, “¡La he conseguido!” · **Fechas:** fechas importantes con cuenta atrás (anuales o puntuales) y **avisos en el móvil** a través del calendario del teléfono (1 semana antes, el día antes y el mismo día, aunque no abras la app) |
-| **Tú** | Simple: **racha de días seguidos entrando en la app**, mejor racha, días en total y el **cuadro de constancia** (20 semanas) |
+| **Metas** | **Mis metas:** te pregunta qué quieres conseguir y por qué; cada día escribes **qué has hecho para acercarte** y se va formando la historia de esa meta; al lograrla, “¡La he conseguido!” · **Calendario:** el mes con los eventos de cada día, tocas un día para verlos o anotar algo, y lo que viene (anuales o puntuales). Los avisos se ven al entrar en la app, no en el móvil |
+| **Tú** (botón 🔥 arriba) | Simple: **racha de días seguidos entrando en la app**, mejor racha, días en total y el **cuadro de constancia** (20 semanas) |
 
 Además: **aviso emergente cada vez que entras** si a una fecha importante le quedan 5 días o menos, con opción de **“No avisar más hasta el día”** por fecha · botón **“Añadir a la pantalla de inicio”** en Ajustes (instala con un toque en Chrome/Edge; en iPhone muestra los pasos) · **modo oscuro** y **6 colores de acento** · **botón “+”** para apuntar en 2 toques · confeti al completar el día, todos los hábitos o una meta · deshacer al borrar tareas · **el logo cambia según el color elegido** · la pestaña se guarda en la URL.
 
@@ -67,7 +67,9 @@ src/
     logic.ts        Reducer con todas las acciones · cambio de día · validación · migración v1→v2
     stats.ts        Rachas, puntuación del día, descubrimientos
     daylog.ts       Resumen de cada día para el historial y recuerdos
-    stories.ts      Historias reales de superación y tarjetas “Para y piensa” (feed)
+    stories.ts      Historias reales de superación, ganchos y tarjetas “Para y piensa” (feed)
+    social.ts       Liga, reto diario e historias de la comunidad (llamadas a Supabase)
+    wrapped.ts      Resumen del año
     photos.ts       Fotos: compresión, IndexedDB y subida a Supabase Storage
     storage.ts      Guardado local (localStorage)
     cloud.ts        Conexión con Supabase
@@ -80,8 +82,9 @@ src/
   views/
     today/          Pestaña Hoy (hábitos y tareas)
     habits/         Pestaña Hábitos (+ ficha de hábito)
-    goals/          Pestaña Metas (mis metas y sus avances, fechas · avisos vía calendario: lib/ics.ts)
-    dopamine/       Pestaña Dopamina (feed de historias)
+    goals/          Pestaña Metas (mis metas y sus avances, calendario)
+    dopamine/       Pestaña Dopamina (feed de historias y comunidad)
+    league/         Pestaña Liga (reto diario, ligas, resumen del año)
     diary/          Pestaña Diario (hoy y tu historia)
     you/            Pestaña Tú
 ```
@@ -109,10 +112,18 @@ La app es **local-first**: siempre lee y escribe al instante en el navegador (`l
 - **Cerrar sesión** quita los datos y fotos del dispositivo (siguen en la cuenta). **Borrar cuenta** elimina cuenta, datos y fotos (RGPD).
 - **Sin `.env`** la app funciona igual, solo en local.
 
+### Liga, reto diario e historias de la comunidad
+
+Todo vive en [`supabase/social.sql`](supabase/social.sql): tablas con RLS y **sin acceso directo**; solo se usan funciones (`quiz_start`, `quiz_answer`, `league_standings`, `post_story`…). **Las respuestas correctas nunca llegan al navegador antes de contestar** y el tiempo lo mide el servidor, así que no se puede hacer trampa. El día cambia a medianoche de Madrid.
+
+- **Preguntas:** [`supabase/questions.sql`](supabase/questions.sql) trae 211 (unos 70 días sin repetir; después vuelven a rotar). Cada día salen 2 de opciones y 1 de número, en un orden fijo igual para todos. Para añadir más: nuevas filas en `quiz_questions` (Table Editor o SQL). Para fijar una pregunta a un día concreto, rellena su columna `day`: tiene prioridad sobre la rotación.
+- **Historias de la comunidad:** se publican al momento (máx. 3 al día por persona) y se ocultan solas con 3 denuncias. Para moderar a mano: Table Editor → `community_stories` → marca `hidden`.
+- **Ligas:** cada persona puede crear 5 y estar en 10. Si el creador sale, la liga pasa al miembro más antiguo.
+
 ### Configurar Supabase desde cero
 
 1. Crea un proyecto en [supabase.com](https://supabase.com) (región UE).
-2. **SQL Editor → New query:** pega `supabase/schema.sql` y ejecútalo (si ya tenías la tabla, ejecuta solo `supabase/photos.sql` para activar las fotos).
+2. **SQL Editor → New query:** pega `supabase/schema.sql` y ejecútalo (si ya tenías la tabla, ejecuta solo `supabase/photos.sql` para activar las fotos). Después, igual con `supabase/social.sql` y luego `supabase/questions.sql` (liga, reto y comunidad). Se pueden volver a ejecutar sin perder datos.
 3. **Authentication → Sign In / Providers:** Email activado y **Confirm email desactivado** (el correo gratuito de Supabase solo envía a miembros del equipo; para activar la confirmación y la recuperación de contraseña, configura un SMTP propio, por ejemplo Resend, en Authentication → Emails).
 4. **Authentication → URL Configuration:** Site URL = la URL publicada; añade `http://localhost:5173/**` en Redirect URLs.
 5. Copia `.env.example` a `.env` con la Project URL y la clave publishable (Project Settings → API).
@@ -122,7 +133,8 @@ La app es **local-first**: siempre lee y escribe al instante en el navegador (`l
 1. **Sin cuenta, los datos viven solo en el navegador.** En iPhone, Safari puede borrarlos si no se visita la web en unos 7 días, salvo que se añada a la pantalla de inicio. Con cuenta, se guardan en la nube.
 2. **Recuperar contraseña necesita un SMTP propio** (ver arriba); con el correo gratuito de Supabase los emails no llegan a los clientes.
 3. **No hay control de acceso por pago:** quien tenga el enlace puede usarla y crear cuenta.
-4. **Los avisos de fechas van por el calendario del móvil** (una web no puede enviar notificaciones con la app cerrada sin un servidor de notificaciones).
+4. **Las fechas se avisan dentro de la app** (al entrar), no con notificaciones en el móvil.
 5. **No funciona sin conexión la primera vez** (no hay service worker).
 6. **Hasta 6 fotos por día.** Sin cuenta, las fotos solo están en ese dispositivo.
-7. **Interfaz en español** (con títulos de sección en inglés por estética).
+7. **La liga, el reto y la comunidad necesitan cuenta**; el resto funciona sin ella.
+8. **Las historias de la comunidad no se revisan antes de publicarse** (solo denuncias y moderación manual).

@@ -1,4 +1,6 @@
-import { Settings } from 'lucide-react'
+import { Flame, Settings } from 'lucide-react'
+import { computeStreak } from '../../lib/stats'
+import { useApp } from '../../state/AppContext'
 import { Logo } from '../Logo'
 import { TABS, type TabId } from './tabs'
 
@@ -23,11 +25,30 @@ export function TopBar({ tab, onTab, onSettings }: { tab: TabId; onTab: (t: TabI
             </button>
           ))}
         </nav>
-        <button onClick={onSettings} aria-label="Ajustes" className="grid h-10 w-10 place-items-center rounded-full bg-surface text-muted shadow-[0_1px_2px_rgba(39,39,42,0.06)] transition hover:text-lavender-dark">
-          <Settings size={19} />
-        </button>
+        <div className="flex items-center gap-2">
+          <StreakChip active={tab === 'tu'} onClick={() => onTab('tu')} />
+          <button onClick={onSettings} aria-label="Ajustes" className="grid h-10 w-10 place-items-center rounded-full bg-surface text-muted shadow-[0_1px_2px_rgba(39,39,42,0.06)] transition hover:text-lavender-dark">
+            <Settings size={19} />
+          </button>
+        </div>
       </div>
     </div>
+  )
+}
+
+/** Tu racha de días entrando: abre «Tú». */
+function StreakChip({ active, onClick }: { active: boolean; onClick: () => void }) {
+  const { data, today } = useApp()
+  const streak = computeStreak(data.visits, today)
+  return (
+    <button
+      onClick={onClick}
+      aria-label={`Tú: ${streak} ${streak === 1 ? 'día seguido' : 'días seguidos'}`}
+      aria-current={active ? 'page' : undefined}
+      className={`flex h-10 items-center gap-1 rounded-full px-3.5 text-[14px] font-extrabold tabular-nums shadow-[0_1px_2px_rgba(39,39,42,0.06)] transition ${active ? 'bg-orange-100 text-orange-600' : 'bg-surface text-orange-500 hover:bg-orange-50'}`}
+    >
+      <Flame size={16} fill="currentColor" /> {streak}
+    </button>
   )
 }
 

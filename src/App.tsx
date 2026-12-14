@@ -18,6 +18,17 @@ import { MetasView } from './views/goals/MetasView'
 import { HabitsView } from './views/habits/HabitsView'
 import { TodayView } from './views/today/TodayView'
 import { YouView } from './views/you/YouView'
+import { INVITE_KEY, LeagueView } from './views/league/LeagueView'
+
+// Enlace de invitación a una liga (?liga=CODIGO): se guarda y se abre la pestaña Liga.
+const inviteCode = new URLSearchParams(window.location.search).get('liga')
+if (inviteCode) {
+  sessionStorage.setItem(INVITE_KEY, inviteCode.toUpperCase().slice(0, 12))
+  const params = new URLSearchParams(window.location.search)
+  params.delete('liga')
+  const q = params.toString()
+  history.replaceState(null, '', `${window.location.pathname}${q ? `?${q}` : ''}#liga`)
+}
 
 const readHash = (): TabId => {
   const h = window.location.hash.slice(1)
@@ -53,7 +64,8 @@ export default function App() {
         <div key={tab} className="pt-3">
           {tab === 'hoy' && <TodayView go={go} />}
           {tab === 'habitos' && <HabitsView />}
-          {tab === 'dopamina' && <DopamineView />}
+          {tab === 'dopamina' && <DopamineView onAuth={() => setAuth('signup')} />}
+          {tab === 'liga' && <LeagueView onAuth={setAuth} goHabits={() => go('hoy')} />}
           {tab === 'diario' && <DiaryView />}
           {tab === 'metas' && <MetasView />}
           {tab === 'tu' && <YouView />}

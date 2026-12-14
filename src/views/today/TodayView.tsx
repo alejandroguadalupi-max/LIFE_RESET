@@ -16,6 +16,9 @@ import { StoryTeaser } from '../dopamine/DopamineView'
 import { HabitSheet } from '../habits/HabitSheet'
 import { useHabitToggle } from '../habits/useHabitToggle'
 import { TasksPanel } from './TasksPanel'
+import { useCloud } from '../../state/CloudContext'
+import { DailyGame } from '../league/DailyGame'
+import { WrappedBanner } from '../league/Wrapped'
 
 export function TodayView({ go }: { go: (tab: TabId) => void }) {
   return (
@@ -23,15 +26,32 @@ export function TodayView({ go }: { go: (tab: TabId) => void }) {
       <Greeting />
       <div className="mt-5 grid grid-cols-1 gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
+          <WrappedBanner />
           <DayScoreCard />
-          <HabitsTasksCard onManage={() => go('habitos')} />
+          <div id="habitos-hoy" className="scroll-mt-20">
+            <HabitsTasksCard onManage={() => go('habitos')} />
+          </div>
         </div>
         <div className="space-y-4">
+          <GameTeaser onOpen={() => go('liga')} />
           <StoryTeaser onOpen={() => go('dopamina')} />
           <UpcomingCard onOpen={() => go('metas')} />
         </div>
       </div>
     </>
+  )
+}
+
+/** El reto del día: con cuenta se juega aquí mismo; sin cuenta, invita a la liga. */
+function GameTeaser({ onOpen }: { onOpen: () => void }) {
+  const cloud = useCloud()
+  if (cloud.user) return <DailyGame compact goHabits={() => document.getElementById('habitos-hoy')?.scrollIntoView({ behavior: 'smooth' })} />
+  if (!cloud.enabled) return null
+  return (
+    <button onClick={onOpen} className="block w-full animate-fade-up rounded-[24px] bg-surface p-5 text-left ring-1 ring-black/[0.05] transition hover:ring-lavender/40">
+      <p className="text-[17px] font-extrabold text-ink">🏆 Reto del día</p>
+      <p className="mt-1 text-[14px] text-muted">3 preguntas curiosas en 1 minuto. Compite con tus amigos y a ver quién gana el año.</p>
+    </button>
   )
 }
 
