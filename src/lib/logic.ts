@@ -1,6 +1,6 @@
 import { addDays, weekStart } from './date'
 import { uid } from './id'
-import type { Accent, AppData, AreaId, DateKey, Habit, JournalEntry, LifeEvent, LifeGoal, Mood, SavingsGoal, Settings, Task, Theme, Transaction, Wish } from './types'
+import type { Accent, AppData, AreaId, DateKey, DiaryLock, Habit, JournalEntry, LifeEvent, LifeGoal, Mood, SavingsGoal, Settings, Task, Theme, Transaction, Wish } from './types'
 
 export const MAX_GOALS = 3
 export const MAX_INTENTIONS = 3
@@ -11,7 +11,7 @@ export const HABIT_HISTORY_DAYS = 3660
 export const THEMES: Theme[] = ['system', 'light', 'dark']
 export const ACCENTS: Accent[] = ['lavanda', 'oceano', 'rosa', 'esmeralda', 'ambar', 'grafito']
 
-export const DEFAULT_SETTINGS: Settings = { why: '', theme: 'system', accent: 'lavanda', sleepGoal: 8, userName: '', waterGoal: 8, focusMinutes: 25, monthlyBudget: 0, socialGoal: 60 }
+export const DEFAULT_SETTINGS: Settings = { why: '', theme: 'system', accent: 'lavanda', sleepGoal: 8, userName: '', waterGoal: 8, focusMinutes: 25, monthlyBudget: 0, socialGoal: 60, diaryLock: null }
 
 const EXAMPLE_HABITS: [string, string][] = [
   ['💧', 'Beber agua'],
@@ -51,6 +51,7 @@ export function createInitialData(today: DateKey): AppData {
     social: {},
     urges: {},
     stories: {},
+    missions: {},
     visits: { [today]: 1 },
   }
 }
@@ -163,6 +164,8 @@ export type Action =
   | { type: 'DELETE_SAVING'; id: string }
   | { type: 'DEPOSIT_SAVING'; id: string; amount: number; today: DateKey }
   | { type: 'REPLACE'; data: AppData; today: DateKey }
+  | { type: 'TOGGLE_MISSION'; id: string; today: DateKey }
+  | { type: 'SET_DIARY_LOCK'; lock: DiaryLock | null }
 
 export function reducer(state: AppData, action: Action): AppData {
   // Si el día cambió justo antes de una acción, primero aplicamos el cambio de día.
@@ -281,6 +284,15 @@ export function reducer(state: AppData, action: Action): AppData {
         urges: { ...state.urges, [action.today]: (state.urges[action.today] ?? 0) + 1 },
         activity: bump(state.activity, action.today, 1),
       }
+    case 'TOGGLE_MISSION': {
+      const missions = { ...state.missions }
+      const had = !!missions[action.today]
+      if (had) delete missions[action.today]
+      else missions[action.today] = action.id
+      return { ...state, missions, activity: bump(state.activity, action.today, had ? -1 : 1) }
+    }
+    case 'SET_DIARY_LOCK':
+      return { ...state, settings: { ...state.settings, diaryLock: action.lock } }
     case 'READ_STORY': {
       if (state.stories[action.today]) return state
       return { ...state, stories: { ...state.stories, [action.today]: action.id }, activity: bump(state.activity, action.today, 1) }
@@ -634,6 +646,10 @@ export function normalize(raw: unknown): AppData | null {
       focusMinutes: num(settings.focusMinutes, DEFAULT_SETTINGS.focusMinutes),
       monthlyBudget: num(settings.monthlyBudget, 0),
       socialGoal: num(settings.socialGoal, DEFAULT_SETTINGS.socialGoal),
+      diaryLock:
+        isObj(settings.diaryLock) && typeof settings.diaryLock.salt === 'string' && typeof settings.diaryLock.hash === 'string'
+          ? { salt: settings.diaryLock.salt, hash: settings.diaryLock.hash }
+          : null,
     },
     habits: arr(d.habits)
       .filter((h) => okId(h) && typeof h.name === 'string')
@@ -724,6 +740,7 @@ export function normalize(raw: unknown): AppData | null {
     social: obj(d.social),
     urges: obj(d.urges),
     stories: Object.fromEntries(Object.entries(obj(d.stories)).filter(([, v]) => typeof v === 'string')) as Record<DateKey, string>,
+    missions: Object.fromEntries(Object.entries(obj(d.missions)).filter(([, v]) => typeof v === 'string')) as Record<DateKey, string>,
     // Datos de antes de contar visitas: cada día con actividad cuenta como día en que entraste.
     visits: d.visits && typeof d.visits === 'object' ? obj(d.visits) : Object.fromEntries(Object.entries(obj(d.activity)).filter(([, n]) => Number(n) > 0).map(([k]) => [k, 1])),
   }

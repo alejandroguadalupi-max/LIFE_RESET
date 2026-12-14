@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useState } from 'react'
-import { LogOut, Pencil, Plus, Send, UserMinus, Users } from 'lucide-react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Camera, LogOut, Pencil, Plus, Send, UserMinus, Users } from 'lucide-react'
 import { Card, PageTitle } from '../../components/Card'
 import type { AuthMode } from '../../components/AuthSheet'
 import { Button, inputCls, Label, Modal, useConfirm, useToast } from '../../components/ui'
@@ -20,9 +20,10 @@ import {
   type Standings,
 } from '../../lib/social'
 import { useCloud } from '../../state/CloudContext'
-import { DailyGame } from './DailyGame'
+import { Avatar, squareJpeg } from './Avatar'
+import { DayPointsCard } from './DayPoints'
 import { DayPhotosCard } from './DayPhotos'
-import { refreshFriendsToday } from './friendsToday'
+import { refreshFriendsToday, useFriendsToday } from './friendsToday'
 import { useProfile } from './useProfile'
 import { WrappedBanner } from './Wrapped'
 
@@ -30,7 +31,7 @@ export const INVITE_KEY = 'life-reset:invite'
 const LEAGUE_EMOJIS = ['🏆', '🔥', '⚡', '🦁', '🚀', '🧠', '💪', '🎯', '👑', '🐺', '🌟', '🍕']
 const fmt = (n: number) => n.toLocaleString('es-ES')
 
-export function LeagueView({ onAuth, goHabits }: { onAuth: (m: AuthMode) => void; goHabits: () => void }) {
+export function LeagueView({ onAuth, goHabits, goDiary }: { onAuth: (m: AuthMode) => void; goHabits: () => void; goDiary: () => void }) {
   const cloud = useCloud()
   const profile = useProfile()
 
@@ -41,9 +42,10 @@ export function LeagueView({ onAuth, goHabits }: { onAuth: (m: AuthMode) => void
         <div className="mx-auto max-w-xl space-y-4">
           <section className="relative overflow-hidden rounded-[28px] bg-gradient-to-br from-[#1e1b4b] via-[#3b2a8a] to-[#7c3aed] p-6 text-white">
             <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-[#f43f8e]/40 blur-3xl" />
-            <h2 className="relative text-[28px] font-extrabold leading-[1.1]">Tu grupo de amigos, cada día, en 1 minuto</h2>
+            <h2 className="relative text-[28px] font-extrabold leading-[1.1]">Compite con tus amigos a ver quién vive mejor</h2>
             <ul className="relative mt-4 space-y-2.5 text-[15px] leading-snug text-white/90">
-              <li className="flex gap-3"><span className="text-[22px] leading-none">🧠</span><span><b className="text-white">Reto del día:</b> 3 preguntas curiosas, las mismas para todos.</span></li>
+              <li className="flex gap-3"><span className="text-[22px] leading-none">🎯</span><span><b className="text-white">Misión del día:</b> algo pequeño en la vida real, la misma para todos.</span></li>
+              <li className="flex gap-3"><span className="text-[22px] leading-none">🌿</span><span><b className="text-white">Suma puntos viviendo:</b> tus hábitos, tu diario y menos tiempo en redes.</span></li>
               <li className="flex gap-3"><span className="text-[22px] leading-none">📸</span><span><b className="text-white">Foto del día:</b> solo ves las de tus amigos si subes la tuya.</span></li>
               <li className="flex gap-3"><span className="text-[22px] leading-none">🏆</span><span><b className="text-white">Gana el año:</b> la liga acaba el 31 de diciembre, con tu resumen del año.</span></li>
             </ul>
@@ -77,15 +79,15 @@ export function LeagueView({ onAuth, goHabits }: { onAuth: (m: AuthMode) => void
 
   if (!profile.nickname && !profile.error) return <NicknameStep onSave={profile.save} />
 
-  return <LeagueHome goHabits={goHabits} nickname={profile.nickname} onRename={profile.save} />
+  return <LeagueHome goHabits={goHabits} goDiary={goDiary} profile={profile} />
 }
 
 /** Así se ve una liga (de ejemplo), para quien aún no tiene cuenta. */
 function LeaguePreview() {
   const rows = [
-    { n: 'Marta', p: '12.480', s: '🔥 23', m: '🥇' },
-    { n: 'Tú', p: '11.905', s: '🔥 9', m: '🥈', me: true },
-    { n: 'Leo', p: '9.730', s: '🔥 4', m: '🥉' },
+    { n: 'Marta', p: '1.248', s: '🔥 23', m: '🥇' },
+    { n: 'Tú', p: '1.190', s: '🔥 9', m: '🥈', me: true },
+    { n: 'Leo', p: '973', s: '🔥 4', m: '🥉' },
   ]
   return (
     <div className="relative mt-5 rounded-2xl bg-white/10 p-3 ring-1 ring-white/15 backdrop-blur" aria-hidden>
@@ -122,7 +124,7 @@ function NicknameStep({ onSave }: { onSave: (n: string) => Promise<string> }) {
       <PageTitle title="Liga" />
       <Card className="mx-auto max-w-xl">
         <h2 className="text-[20px] font-extrabold text-ink">¿Cómo quieres que te vean tus amigos?</h2>
-        <p className="mt-1 text-[14px] text-muted">Es el nombre que saldrá en la clasificación.</p>
+        <p className="mt-1 text-[14px] text-muted">Es el nombre que saldrá en la clasificación. Luego podrás ponerte una foto.</p>
         <form
           className="mt-4"
           onSubmit={async (e) => {
@@ -149,8 +151,10 @@ function NicknameStep({ onSave }: { onSave: (n: string) => Promise<string> }) {
   )
 }
 
-function LeagueHome({ goHabits, nickname, onRename }: { goHabits: () => void; nickname: string | null; onRename: (n: string) => Promise<string> }) {
-  const [renaming, setRenaming] = useState(false)
+type Profile = ReturnType<typeof useProfile>
+
+function LeagueHome({ goHabits, goDiary, profile }: { goHabits: () => void; goDiary: () => void; profile: Profile }) {
+  const [editing, setEditing] = useState(false)
   const [photosKey, setPhotosKey] = useState(0)
   const toast = useToast()
   const [leagues, setLeagues] = useState<LeagueSummary[] | null>(null)
@@ -159,6 +163,7 @@ function LeagueHome({ goHabits, nickname, onRename }: { goHabits: () => void; ni
   const [sheet, setSheet] = useState<'create' | 'join' | null>(null)
   const [invite, setInvite] = useState<string | null>(() => sessionStorage.getItem(INVITE_KEY))
   const [error, setError] = useState('')
+  const nickname = profile.nickname ?? ''
 
   const loadLeagues = useCallback(async (pick?: string) => {
     try {
@@ -187,53 +192,68 @@ function LeagueHome({ goHabits, nickname, onRename }: { goHabits: () => void; ni
   useEffect(() => {
     loadStandings()
   }, [loadStandings])
+  // Tus puntos se mandan solos al cambiar algo: la clasificación se actualiza poco después.
+  const ft = useFriendsToday()
+  useEffect(() => {
+    if (ft) loadStandings()
+  }, [ft]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const joined = (id: string) => {
     sessionStorage.removeItem(INVITE_KEY)
     setInvite(null)
     setSheet(null)
     loadLeagues(id)
+    refreshFriendsToday()
   }
 
   return (
     <>
       <PageTitle title="Liga" />
+      {leagues && leagues.length > 1 && (
+        <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+          {leagues.map((l) => (
+            <button
+              key={l.id}
+              onClick={() => setSelected(l.id)}
+              className={`shrink-0 rounded-full px-4 py-2 text-[14px] font-bold transition ${selected === l.id ? 'bg-ink text-cream' : 'bg-surface text-ink ring-1 ring-black/[0.06]'}`}
+            >
+              {l.emoji} {l.name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="mx-auto grid max-w-5xl gap-4 lg:grid-cols-2 lg:items-start">
         <div className="space-y-4">
           <WrappedBanner />
           {invite && <InviteCard code={invite} onJoined={joined} onDismiss={() => (sessionStorage.removeItem(INVITE_KEY), setInvite(null))} />}
-          <DailyGame goHabits={goHabits} onFinished={loadStandings} />
-          {selected && <DayPhotosCard leagueId={selected} refreshKey={photosKey} onPosted={refreshFriendsToday} />}
+          {selected && <DayPhotosCard leagueId={selected} refreshKey={photosKey} onPosted={refreshFriendsToday} myName={nickname || 'Tú'} myAvatar={profile.avatar} />}
+          {leagues && leagues.length > 0 && <DayPointsCard goHabits={goHabits} goDiary={goDiary} />}
         </div>
         <div className="space-y-4">
           {error && error !== 'Esto estará disponible muy pronto.' && <p className="rounded-2xl bg-rose-50 px-4 py-3 text-[13px] font-semibold text-rose-600">{error}</p>}
-          {leagues && leagues.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-1 [scrollbar-width:none]">
-              {leagues.map((l) => (
-                <button
-                  key={l.id}
-                  onClick={() => setSelected(l.id)}
-                  className={`shrink-0 rounded-full px-4 py-2 text-[14px] font-bold transition ${selected === l.id ? 'bg-ink text-cream' : 'bg-surface text-ink ring-1 ring-black/[0.06]'}`}
-                >
-                  {l.emoji} {l.name}
-                </button>
-              ))}
-            </div>
-          )}
           {leagues === null ? (
             <div className="h-48 animate-pulse rounded-[28px] bg-surface" />
           ) : leagues.length === 0 ? (
             <Card>
               <p className="text-[36px] leading-none">👥</p>
               <h2 className="mt-3 text-[20px] font-extrabold text-ink">Crea tu liga</h2>
-              <p className="mt-1 text-[14px] leading-relaxed text-muted">Invita a tus amigos con un enlace. Cada uno juega el reto del día y gana quien más puntos tenga el 31 de diciembre.</p>
+              <p className="mt-1 text-[14px] leading-relaxed text-muted">
+                Invita a tus amigos con un enlace. Cada día sumáis puntos haciendo vuestros hábitos, la misión del día y usando menos las redes. Gana quien más tenga el 31 de diciembre.
+              </p>
             </Card>
           ) : (
             standings && <StandingsCard s={standings} onChanged={() => loadLeagues()} onRefresh={loadStandings} />
           )}
           {nickname && (
-            <button onClick={() => setRenaming(true)} className="flex items-center gap-1.5 text-[13px] text-muted hover:text-ink">
-              Juegas como <b className="text-ink">{nickname}</b> <Pencil size={13} />
+            <button onClick={() => setEditing(true)} className="flex w-full items-center gap-3 rounded-[22px] bg-surface p-3 text-left ring-1 ring-black/[0.05] transition hover:ring-lavender/40">
+              <Avatar name={nickname} path={profile.avatar} size={44} />
+              <span className="min-w-0 flex-1">
+                <span className="block text-[12px] text-muted">Juegas como</span>
+                <span className="block truncate text-[15px] font-bold text-ink">{nickname}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-lilac px-3 py-1.5 text-[12px] font-bold text-lavender-dark">
+                <Pencil size={12} /> {profile.avatar ? 'Editar' : 'Poner foto'}
+              </span>
             </button>
           )}
           <div className="flex gap-2">
@@ -248,13 +268,11 @@ function LeagueHome({ goHabits, nickname, onRename }: { goHabits: () => void; ni
       </div>
       <CreateLeagueSheet open={sheet === 'create'} onClose={() => setSheet(null)} onCreated={joined} />
       <JoinLeagueSheet open={sheet === 'join'} onClose={() => setSheet(null)} onJoined={joined} />
-      <RenameSheet
-        open={renaming}
-        current={nickname ?? ''}
-        onClose={() => setRenaming(false)}
-        onSave={async (n) => {
-          await onRename(n)
-          setRenaming(false)
+      <ProfileSheet
+        open={editing}
+        profile={profile}
+        onClose={() => setEditing(false)}
+        onSaved={() => {
           loadStandings()
           setPhotosKey((k) => k + 1)
         }}
@@ -332,7 +350,7 @@ function StandingsCard({ s, onChanged, onRefresh }: { s: Standings; onChanged: (
   const ranks = s.players.map((p) => 1 + s.players.filter((o) => o.points > p.points).length)
 
   const invite = async () => {
-    const r = await shareText(`Únete a mi liga «${s.league.name}» en LIFE RESET: un reto de 3 preguntas al día y a ver quién gana el año.\n${inviteLink(s.league.code)}`)
+    const r = await shareText(`Únete a mi liga «${s.league.name}» en LIFE RESET: cada día sumamos puntos con nuestros hábitos, una misión en la vida real y menos redes. A ver quién gana el año.\n${inviteLink(s.league.code)}`)
     if (r === 'copied') toast({ emoji: '📋', message: 'Enlace copiado. Pásaselo a tus amigos.' })
   }
 
@@ -377,14 +395,17 @@ function StandingsCard({ s, onChanged, onRefresh }: { s: Standings; onChanged: (
       <ol className="mt-4 space-y-1.5">
         {s.players.map((p, i) => (
           <li key={p.id} className={`flex items-center gap-3 rounded-2xl px-3 py-2.5 ${p.me ? 'bg-lilac/70' : 'bg-cream'}`}>
-            <span className="w-7 shrink-0 text-center text-[16px] font-extrabold tabular-nums text-ink">{medal(ranks[i])}</span>
+            <span className="w-6 shrink-0 text-center text-[16px] font-extrabold tabular-nums text-ink">{medal(ranks[i])}</span>
+            <Avatar name={p.nickname} path={p.avatar} size={38} />
             <span className="min-w-0 flex-1">
               <span className="block truncate text-[15px] font-bold text-ink">
                 {p.nickname}
                 {p.me && <span className="font-semibold text-muted"> (tú)</span>}
               </span>
               <span className="block text-[12px] text-muted">
-                {p.played_today ? `Hoy: ${fmt(p.today_points ?? 0)}` : 'Hoy: sin jugar'}
+                {p.played_today ? `Hoy +${fmt(p.today_points ?? 0)}` : 'Hoy, nada aún'}
+                {p.mission_today && ' · 🎯'}
+                {p.posted_today && ' · 📸'}
                 {p.streak > 1 && ` · 🔥 ${p.streak}`}
               </span>
             </span>
@@ -401,9 +422,10 @@ function StandingsCard({ s, onChanged, onRefresh }: { s: Standings; onChanged: (
       {s.players.length === 1 && <p className="mt-3 text-[13px] text-muted">Aún estás tú solo. Invita a tus amigos con el botón de arriba.</p>}
       {s.players.length > 1 && pending.length > 0 && (
         <p className="mt-3 text-[13px] text-muted">
-          Faltan por jugar hoy: <b className="text-ink">{pending.map((p) => (p.me ? 'tú' : p.nickname)).join(', ')}</b>
+          Aún sin sumar hoy: <b className="text-ink">{pending.map((p) => (p.me ? 'tú' : p.nickname)).join(', ')}</b>
         </p>
       )}
+      <p className="mt-2 text-[12px] text-muted">🎯 misión cumplida · 📸 foto subida · 🔥 días seguidos con 50+ puntos</p>
       <p className="mt-3 text-[12px] text-muted">
         Código de la liga: <b className="tracking-wider text-ink">{s.league.code}</b>
       </p>
@@ -507,38 +529,88 @@ function JoinLeagueSheet({ open, onClose, onJoined }: { open: boolean; onClose: 
   )
 }
 
-function RenameSheet({ open, current, onClose, onSave }: { open: boolean; current: string; onClose: () => void; onSave: (n: string) => Promise<void> }) {
-  const [nick, setNick] = useState(current)
-  const [busy, setBusy] = useState(false)
+function ProfileSheet({ open, profile, onClose, onSaved }: { open: boolean; profile: Profile; onClose: () => void; onSaved: () => void }) {
+  const toast = useToast()
+  const input = useRef<HTMLInputElement>(null)
+  const [nick, setNick] = useState(profile.nickname ?? '')
+  const [busy, setBusy] = useState<'name' | 'photo' | null>(null)
   const [error, setError] = useState('')
   useEffect(() => {
     if (open) {
-      setNick(current)
+      setNick(profile.nickname ?? '')
       setError('')
     }
-  }, [open, current])
+  }, [open, profile.nickname])
+
+  const photo = async (file: File | null) => {
+    setBusy('photo')
+    try {
+      await profile.savePhoto(file ? await squareJpeg(file) : null)
+      toast({ emoji: '📸', message: file ? 'Foto de perfil puesta' : 'Foto de perfil quitada' })
+      onSaved()
+    } catch (e) {
+      toast({ emoji: '⚠️', message: e instanceof Error && e.message === 'jpeg' ? 'No se ha podido usar esa foto.' : errorText(e) })
+    } finally {
+      setBusy(null)
+    }
+  }
+
   return (
-    <Modal open={open} onClose={onClose} title="Tu nombre en la liga">
+    <Modal open={open} onClose={onClose} title="Tu perfil en la liga">
+      <input
+        ref={input}
+        type="file"
+        accept="image/*"
+        className="hidden"
+        onChange={(e) => {
+          const f = e.target.files?.[0]
+          if (f) photo(f)
+          e.target.value = ''
+        }}
+      />
+      <div className="flex flex-col items-center">
+        <button onClick={() => input.current?.click()} disabled={!!busy} className="relative" aria-label="Cambiar foto de perfil">
+          <Avatar name={profile.nickname ?? '?'} path={profile.avatar} size={112} className={busy === 'photo' ? 'animate-pulse' : ''} />
+          <span className="absolute bottom-0 right-0 grid h-9 w-9 place-items-center rounded-full bg-ink text-cream ring-4 ring-surface">
+            <Camera size={16} />
+          </span>
+        </button>
+        <div className="mt-3 flex gap-2">
+          <button onClick={() => input.current?.click()} disabled={!!busy} className="rounded-full bg-lilac px-3.5 py-1.5 text-[13px] font-bold text-lavender-dark">
+            {profile.avatar ? 'Cambiar foto' : 'Poner foto'}
+          </button>
+          {profile.avatar && (
+            <button onClick={() => photo(null)} disabled={!!busy} className="rounded-full bg-cream px-3.5 py-1.5 text-[13px] font-bold text-muted">
+              Quitar
+            </button>
+          )}
+        </div>
+        <p className="mt-2 text-center text-[12px] text-muted">Solo la ve la gente de tus ligas.</p>
+      </div>
       <form
+        className="mt-5"
         onSubmit={async (e) => {
           e.preventDefault()
           if (nick.trim().length < 2 || busy) return
-          setBusy(true)
+          setBusy('name')
           setError('')
           try {
-            await onSave(nick)
+            await profile.save(nick)
+            onSaved()
+            onClose()
           } catch (err) {
             setError(errorText(err))
           } finally {
-            setBusy(false)
+            setBusy(null)
           }
         }}
       >
-        <input autoFocus value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} placeholder="Tu nombre o apodo" className={inputCls} />
+        <Label>Tu nombre</Label>
+        <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} placeholder="Tu nombre o apodo" className={inputCls} />
         {error && <p className="mt-2 text-[13px] font-semibold text-rose-500">{error}</p>}
         <p className="mt-2 text-[12px] text-muted">En cada liga, cada nombre solo puede usarlo una persona.</p>
-        <Button type="submit" className="mt-4 w-full" disabled={nick.trim().length < 2 || busy}>
-          Guardar
+        <Button type="submit" className="mt-4 w-full" disabled={nick.trim().length < 2 || !!busy || nick.trim() === profile.nickname}>
+          Guardar nombre
         </Button>
       </form>
     </Modal>

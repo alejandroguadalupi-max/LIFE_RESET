@@ -19,6 +19,7 @@ import { HabitsView } from './views/habits/HabitsView'
 import { TodayView } from './views/today/TodayView'
 import { YouView } from './views/you/YouView'
 import { INVITE_KEY, LeagueView } from './views/league/LeagueView'
+import { DayReporter } from './views/league/dayReport'
 
 // Enlace de invitación a una liga (?liga=CODIGO): se guarda y se abre la pestaña Liga.
 const inviteCode = new URLSearchParams(window.location.search).get('liga')
@@ -65,7 +66,7 @@ export default function App() {
           {tab === 'hoy' && <TodayView go={go} />}
           {tab === 'habitos' && <HabitsView />}
           {tab === 'dopamina' && <DopamineView onAuth={() => setAuth('signup')} />}
-          {tab === 'liga' && <LeagueView onAuth={setAuth} goHabits={() => go('hoy')} />}
+          {tab === 'liga' && <LeagueView onAuth={setAuth} goHabits={() => go('hoy')} goDiary={() => go('diario')} />}
           {tab === 'diario' && <DiaryView />}
           {tab === 'metas' && <MetasView />}
           {tab === 'tu' && <YouView />}
@@ -73,6 +74,7 @@ export default function App() {
       </main>
       <TabBar tab={tab} onTab={go} />
       <PerfectDayWatcher />
+      <DayReporter />
       <ThemeManager />
       {data.onboarded && tab !== 'dopamina' && <QuickAdd go={go} />}
       <EventsPopup />

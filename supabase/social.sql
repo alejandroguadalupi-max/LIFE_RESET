@@ -1,4 +1,4 @@
--- LIFE RESET · ligas entre amigos, reto diario e historias de la comunidad
+-- LIFE RESET · ligas entre amigos, puntos del día, fotos e historias de la comunidad
 -- Ejecútalo DESPUÉS de schema.sql: Supabase → SQL Editor → New query → pega todo → Run.
 -- Se puede ejecutar varias veces sin problema. Las preguntas están en supabase/questions.sql.
 --
@@ -20,6 +20,7 @@ create table if not exists public.profiles (
   nickname   text not null check (char_length(nickname) between 2 and 20),
   created_at timestamptz not null default now()
 );
+alter table public.profiles add column if not exists avatar_path text;
 alter table public.profiles enable row level security;
 revoke all on public.profiles from anon, authenticated;
 
@@ -39,7 +40,7 @@ end $$;
 
 create or replace function public.get_my_profile() returns json
 language sql stable security definer set search_path = '' as $$
-  select json_build_object('nickname', p.nickname) from public.profiles p where p.user_id = auth.uid()
+  select json_build_object('nickname', p.nickname, 'avatar', p.avatar_path) from public.profiles p where p.user_id = auth.uid()
 $$;
 
 create or replace function public.set_nickname(p_nickname text) returns json
@@ -260,6 +261,27 @@ create table if not exists public.quiz_days (
   primary key (user_id, day)
 );
 create index if not exists quiz_days_day on public.quiz_days (day);
+
+-- Puntos del día (lo que cuenta en la liga desde diciembre de 2026): hábitos, misión del día,
+-- redes bajo control y diario. Lo manda la app de cada uno; solo se puede tocar el día de hoy.
+create table if not exists public.day_scores (
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  day         date not null,
+  habits_done int not null default 0,
+  habits_due  int not null default 0,
+  social_min  int,
+  diary       boolean not null default false,
+  mission     boolean not null default false,
+  base        int not null default 0,
+  streak      int not null default 0,
+  multiplier  numeric(3, 1) not null default 1,
+  total       int not null default 0,
+  updated_at  timestamptz not null default now(),
+  primary key (user_id, day)
+);
+create index if not exists day_scores_day on public.day_scores (day);
+alter table public.day_scores enable row level security;
+revoke all on public.day_scores from anon, authenticated;
 
 alter table public.quiz_questions enable row level security;
 alter table public.quiz_plays enable row level security;
@@ -482,7 +504,60 @@ language sql stable security definer set search_path = '' as $$
        + coalesce((select sum(p.points) from public.quiz_plays p
                    where p.user_id = p_user and extract(year from p.day) = y
                      and not exists (select 1 from public.quiz_days x where x.user_id = p.user_id and x.day = p.day)), 0)::int
+       + coalesce((select sum(total) from public.day_scores where user_id = p_user and extract(year from day) = y), 0)::int
 $$;
+
+-- Puntos del día (máximo 100 antes de la racha):
+--   hábitos hasta 40 (con menos de 3 hábitos no se llega al máximo) · misión 30
+--   redes: 30 min o menos 20, una hora 15, dos horas 5 · diario 10
+create or replace function public.lr_day_base(done int, due int, social int, diary boolean, mission boolean) returns int
+language sql immutable set search_path = '' as $$
+  select (case when due > 0 then round(40.0 * least(done, due) / greatest(due, 3)) else 0 end)::int
+       + case when mission then 30 else 0 end
+       + case when social is null then 0 when social <= 30 then 20 when social <= 60 then 15 when social <= 120 then 5 else 0 end
+       + case when diary then 10 else 0 end
+$$;
+
+-- Días seguidos hasta ayer con 50 puntos o más.
+create or replace function public.lr_day_streak(me uuid, d date) returns int
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  n int := 0;
+begin
+  while exists (select 1 from public.day_scores where user_id = me and day = d - 1 - n and base >= 50) loop
+    n := n + 1;
+  end loop;
+  return n;
+end $$;
+
+-- La app manda cómo va tu día; el servidor calcula los puntos. Con 50 o más, el día cuenta para la racha
+-- y la racha multiplica: 3 días ×1,2 · 7 días ×1,5 · 30 días ×2.
+create or replace function public.report_day(p_habits_done int, p_habits_due int, p_social int, p_diary boolean, p_mission boolean) returns json
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := public.lr_uid();
+  d date := public.lr_today();
+  due int := least(greatest(coalesce(p_habits_due, 0), 0), 30);
+  done int := least(greatest(coalesce(p_habits_done, 0), 0), least(greatest(coalesce(p_habits_due, 0), 0), 30));
+  soc int := case when p_social is null then null else least(greatest(p_social, 0), 1440) end;
+  b int;
+  s int;
+  m numeric;
+  r public.day_scores;
+begin
+  b := public.lr_day_base(done, due, soc, coalesce(p_diary, false), coalesce(p_mission, false));
+  s := case when b >= 50 then public.lr_day_streak(me, d) + 1 else 0 end;
+  m := case when s > 0 then public.lr_multiplier(s) else 1 end;
+  insert into public.day_scores (user_id, day, habits_done, habits_due, social_min, diary, mission, base, streak, multiplier, total, updated_at)
+  values (me, d, done, due, soc, coalesce(p_diary, false), coalesce(p_mission, false), b, s, m, round(b * m), now())
+  on conflict (user_id, day) do update set
+    habits_done = excluded.habits_done, habits_due = excluded.habits_due, social_min = excluded.social_min,
+    diary = excluded.diary, mission = excluded.mission, base = excluded.base, streak = excluded.streak,
+    multiplier = excluded.multiplier, total = excluded.total, updated_at = now()
+  returning * into r;
+  return json_build_object('day', d, 'base', r.base, 'streak', r.streak, 'multiplier', r.multiplier, 'total', r.total,
+                           'streak_before', public.lr_day_streak(me, d));
+end $$;
 
 -- Clasificación de una liga (solo para sus miembros). p_year null = temporada actual.
 create or replace function public.league_standings(p_league uuid, p_year int default null) returns json
@@ -504,13 +579,17 @@ begin
     'players', coalesce(json_agg(r order by r.points desc, r.nickname), '[]'::json)
   ) into res
   from (
-    select m.user_id = v_me as me, m.user_id as id, coalesce(pr.nickname, 'Jugador') as nickname,
+    select m.user_id = v_me as me, m.user_id as id, coalesce(pr.nickname, 'Jugador') as nickname, pr.avatar_path as avatar,
            public.lr_points(m.user_id, y) as points,
-           (select count(*) from public.quiz_days x where x.user_id = m.user_id and extract(year from x.day) = y) as days,
-           (select x.total from public.quiz_days x where x.user_id = m.user_id and x.day = d) as today_points,
-           exists (select 1 from public.quiz_days x where x.user_id = m.user_id and x.day = d) as played_today,
-           coalesce((select x.streak from public.quiz_days x where x.user_id = m.user_id and x.day >= d - 1 order by x.day desc limit 1), 0) as streak
-    from public.league_members m left join public.profiles pr on pr.user_id = m.user_id
+           (select count(*) from public.day_scores x where x.user_id = m.user_id and extract(year from x.day) = y and x.base > 0) as days,
+           ds.total as today_points,
+           coalesce(ds.base, 0) > 0 as played_today,
+           coalesce(ds.mission, false) as mission_today,
+           public.lr_posted(m.user_id, d) as posted_today,
+           case when coalesce(ds.base, 0) >= 50 then ds.streak else public.lr_day_streak(m.user_id, d) end as streak
+    from public.league_members m
+    left join public.profiles pr on pr.user_id = m.user_id
+    left join public.day_scores ds on ds.user_id = m.user_id and ds.day = d
     where m.league_id = p_league
   ) r;
   return res;
@@ -525,9 +604,17 @@ begin
   return json_build_object(
     'year', p_year,
     'points', public.lr_points(me, p_year),
-    'days', (select count(*) from public.quiz_days where user_id = me and extract(year from day) = p_year),
-    'best_day', (select json_build_object('day', day, 'total', total) from public.quiz_days where user_id = me and extract(year from day) = p_year order by total desc, day limit 1),
-    'best_streak', (select coalesce(max(streak), 0) from public.quiz_days where user_id = me and extract(year from day) = p_year),
+    'days', (select count(*) from (
+               select day from public.quiz_days where user_id = me and extract(year from day) = p_year
+               union select day from public.day_scores where user_id = me and extract(year from day) = p_year and base > 0) z),
+    'best_day', (select json_build_object('day', z.day, 'total', z.total) from (
+               select day, total from public.quiz_days where user_id = me and extract(year from day) = p_year
+               union all select day, total from public.day_scores where user_id = me and extract(year from day) = p_year) z
+               order by z.total desc, z.day limit 1),
+    'best_streak', greatest(
+               (select coalesce(max(streak), 0) from public.quiz_days where user_id = me and extract(year from day) = p_year),
+               (select coalesce(max(streak), 0) from public.day_scores where user_id = me and extract(year from day) = p_year)),
+    'missions', (select count(*) from public.day_scores where user_id = me and extract(year from day) = p_year and mission),
     'answered', (select count(*) from public.quiz_plays where user_id = me and extract(year from day) = p_year and answered_at is not null),
     'correct', (select count(*) from public.quiz_plays where user_id = me and extract(year from day) = p_year and correct),
     'leagues', coalesce((
@@ -753,7 +840,7 @@ begin
   return pth;
 end $$;
 
--- Fotos de los últimos 7 días de la gente de una liga.
+-- Historias: las fotos de hoy y de ayer de la gente de una liga (no más: se ven y a vivir).
 create or replace function public.league_photos(p_league uuid) returns json
 language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -768,15 +855,18 @@ begin
     'posted_today', public.lr_posted(me, d),
     'photos', coalesce((
       select json_agg(x order by x.day desc, x.mine desc, x.created_at desc) from (
-        select p.id, p.day, p.created_at, pr.nickname, p.user_id = me as mine, p.caption,
+        select p.id, p.day, p.created_at, p.user_id as owner, pr.nickname, pr.avatar_path as avatar, p.user_id = me as mine, p.caption,
                not public.lr_photo_visible(me, p.user_id, p.day) as locked,
                case when public.lr_photo_visible(me, p.user_id, p.day) then p.path end as path,
                coalesce((select json_object_agg(e.emoji, e.n) from (select emoji, count(*) n from public.photo_reactions where photo_id = p.id group by emoji) e), '{}'::json) as reactions,
-               (select emoji from public.photo_reactions where photo_id = p.id and user_id = me) as my_reaction
+               (select emoji from public.photo_reactions where photo_id = p.id and user_id = me) as my_reaction,
+               case when p.user_id = me then coalesce((
+                 select json_agg(json_build_object('nickname', rp.nickname, 'avatar', rp.avatar_path, 'emoji', r.emoji) order by r.created_at desc)
+                 from public.photo_reactions r join public.profiles rp on rp.user_id = r.user_id where r.photo_id = p.id), '[]'::json) end as reactors
         from public.league_photos p
         join public.league_members m on m.user_id = p.user_id and m.league_id = p_league
         join public.profiles pr on pr.user_id = p.user_id
-        where p.day > d - 7
+        where p.day >= d - 1
       ) x), '[]'::json)
   );
 end $$;
@@ -801,7 +891,7 @@ begin
   end if;
 end $$;
 
--- Para la pantalla de Hoy: qué ha hecho hoy la gente de tus ligas.
+-- Para la pantalla de Hoy: qué ha hecho hoy la gente de tus ligas y quién ha reaccionado a tu foto.
 create or replace function public.friends_today() returns json
 language sql stable security definer set search_path = '' as $$
   with me as (select public.lr_uid() as id, public.lr_today() as d),
@@ -812,16 +902,73 @@ language sql stable security definer set search_path = '' as $$
   )
   select json_build_object(
     'leagues', (select count(*) from public.league_members where user_id = (select id from me)),
-    'me', json_build_object(
-      'played', exists (select 1 from public.quiz_days where user_id = (select id from me) and day = (select d from me)),
-      'posted', public.lr_posted((select id from me), (select d from me))),
+    'me', (select json_build_object(
+      'played', coalesce(ds.base, 0) > 0,
+      'posted', public.lr_posted((select id from me), (select d from me)),
+      'mission', coalesce(ds.mission, false),
+      'points', coalesce(ds.total, 0),
+      'avatar', (select avatar_path from public.profiles where user_id = (select id from me)))
+      from (select 1) one left join public.day_scores ds on ds.user_id = (select id from me) and ds.day = (select d from me)),
+    'reactions', coalesce((
+      select json_agg(json_build_object('nickname', rp.nickname, 'avatar', rp.avatar_path, 'emoji', r.emoji) order by r.created_at desc)
+      from public.league_photos lp
+      join public.photo_reactions r on r.photo_id = lp.id
+      join public.profiles rp on rp.user_id = r.user_id
+      where lp.user_id = (select id from me) and lp.day = (select d from me)), '[]'::json),
     'friends', coalesce((
       select json_agg(json_build_object(
         'nickname', p.nickname,
-        'played', exists (select 1 from public.quiz_days q where q.user_id = f.user_id and q.day = (select d from me)),
-        'posted', public.lr_posted(f.user_id, (select d from me))) order by p.nickname)
-      from friends f join public.profiles p on p.user_id = f.user_id), '[]'::json))
+        'avatar', p.avatar_path,
+        'played', coalesce(ds.base, 0) > 0,
+        'mission', coalesce(ds.mission, false),
+        'points', coalesce(ds.total, 0),
+        'posted', public.lr_posted(f.user_id, (select d from me))) order by coalesce(ds.total, 0) desc, p.nickname)
+      from friends f
+      join public.profiles p on p.user_id = f.user_id
+      left join public.day_scores ds on ds.user_id = f.user_id and ds.day = (select d from me)), '[]'::json))
 $$;
+
+-- ---------------------------------------------------------------------------
+-- Foto de perfil: la ve la gente que comparte liga contigo. Archivos en avatars/<user_id>/avatar-<algo>.jpg.
+-- ---------------------------------------------------------------------------
+create or replace function public.lr_can_see_avatar(p_name text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.profiles p where p.avatar_path = p_name and public.lr_shares_league(auth.uid(), p.user_id))
+$$;
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', false, 1048576, array['image/jpeg'])
+on conflict (id) do update set public = false, file_size_limit = 1048576, allowed_mime_types = array['image/jpeg'];
+
+drop policy if exists "life-reset: ver fotos de perfil" on storage.objects;
+create policy "life-reset: ver fotos de perfil" on storage.objects
+  for select to authenticated using (
+    bucket_id = 'avatars'
+    and ((storage.foldername(name))[1] = (select auth.uid()::text) or public.lr_can_see_avatar(name)));
+
+drop policy if exists "life-reset: subir mi foto de perfil" on storage.objects;
+create policy "life-reset: subir mi foto de perfil" on storage.objects
+  for insert to authenticated with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid()::text));
+
+drop policy if exists "life-reset: borrar mi foto de perfil" on storage.objects;
+create policy "life-reset: borrar mi foto de perfil" on storage.objects
+  for delete to authenticated using (bucket_id = 'avatars' and (storage.foldername(name))[1] = (select auth.uid()::text));
+
+-- Pon (o quita, con null) tu foto de perfil. Devuelve la anterior para borrarla.
+create or replace function public.set_avatar(p_path text) returns json
+language plpgsql security definer set search_path = '' as $$
+declare
+  me uuid := public.lr_uid();
+  old text;
+begin
+  perform public.lr_require_profile(me);
+  if p_path is not null and p_path !~ ('^' || me::text || '/avatar-[a-z0-9]{4,20}\.jpg$') then
+    raise exception 'bad_photo';
+  end if;
+  select avatar_path into old from public.profiles where user_id = me;
+  update public.profiles set avatar_path = p_path where user_id = me;
+  return json_build_object('avatar', p_path, 'old_path', case when old is distinct from p_path then old end);
+end $$;
 
 -- ---------------------------------------------------------------------------
 -- Permisos de las funciones: solo usuarios con sesión (las internas, nadie desde fuera).
@@ -834,7 +981,8 @@ begin
     'lr_today()', 'lr_clean(text, int)', 'lr_uid()', 'lr_is_member(uuid, uuid)', 'lr_require_profile(uuid)',
     'lr_quiz_secs(text)', 'lr_day_questions(date)', 'lr_quiz_streak(uuid, date)', 'lr_multiplier(int)',
     'lr_quiz_expire(uuid, date)', 'lr_quiz_finish(uuid, date)', 'lr_reveal(public.quiz_plays)', 'lr_points(uuid, int)',
-    'lr_shares_league(uuid, uuid)', 'lr_posted(uuid, date)', 'lr_photo_visible(uuid, uuid, date)'
+    'lr_shares_league(uuid, uuid)', 'lr_posted(uuid, date)', 'lr_photo_visible(uuid, uuid, date)',
+    'lr_day_base(int, int, int, boolean, boolean)', 'lr_day_streak(uuid, date)'
   ] loop
     execute format('revoke all on function public.%s from public, anon, authenticated', f);
   end loop;
@@ -844,7 +992,8 @@ begin
     'quiz_answer(int, text)', 'league_standings(uuid, int)', 'my_year_summary(int)', 'post_story(text, text, text, boolean)',
     'delete_my_story(uuid)', 'my_story_marks()', 'like_story(uuid, boolean)', 'report_story(uuid, text)',
     'share_day_photo(text, text)', 'delete_day_photo(uuid)', 'league_photos(uuid)', 'react_photo(uuid, text)', 'friends_today()',
-    'lr_can_see_league_file(text)'
+    'report_day(int, int, int, boolean, boolean)', 'set_avatar(text)',
+    'lr_can_see_league_file(text)', 'lr_can_see_avatar(text)'
   ] loop
     execute format('revoke all on function public.%s from public, anon', f);
     execute format('grant execute on function public.%s to authenticated', f);

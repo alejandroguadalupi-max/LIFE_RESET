@@ -1,34 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import {
-  BookOpen,
-  ChevronLeft,
-  ChevronRight,
-  Dices,
-  Flame,
-  Heart,
-  ImageOff,
-  ImagePlus,
-  Images,
-  Loader2,
-  PenLine,
-  Plus,
-  RefreshCw,
-  Search,
-  Star,
-  Trash2,
-  X,
-} from 'lucide-react'
+import { BookOpen, ChevronLeft, ChevronRight, Dices, Flame, Heart, ImagePlus, Images, Loader2, Lock, LockOpen, PenLine, Plus, RefreshCw, Search } from 'lucide-react'
 import { Card, PageTitle } from '../../components/Card'
 import { MoodPicker } from '../../components/MoodPicker'
-import { Button, inputCls, Modal, Segmented, useConfirm, useToast } from '../../components/ui'
+import { inputCls, Segmented, useToast } from '../../components/ui'
 import { MOODS } from '../../lib/areas'
 import { addMonths, daysInMonth, dow, formatDay, formatMonth, fromKey, monthOf, WEEKDAY_LETTERS } from '../../lib/date'
 import { daySummary, hasEntry, hasWriting, memories, searchJournal, writingStreak, writtenDays, type DaySummary } from '../../lib/daylog'
 import { MAX_PHOTOS } from '../../lib/logic'
-import { compressImage, deletePhoto, newPhotoId, savePhoto, usePhoto } from '../../lib/photos'
+import { compressImage, newPhotoId, savePhoto } from '../../lib/photos'
 import type { DateKey } from '../../lib/types'
 import { useApp } from '../../state/AppContext'
+import { Photo, PhotoViewer, type Viewer } from './photoParts'
+import { DiaryBook } from './Book'
+import { LockScreen, LockSheet } from './DiaryLock'
+import { isUnlocked, keepUnlocked, startRelock } from '../../lib/lock'
 
 const PROMPTS = [
   '¿Qué ha sido lo mejor de hoy?',
@@ -46,16 +31,63 @@ const PROMPTS = [
   'Cuéntale a tu yo del futuro cómo fue tu día…',
 ]
 
-type DiaryTab = 'write' | 'story'
-type Viewer = { photos: string[]; index: number; day?: DateKey; editable?: boolean } | null
+type DiaryTab = 'write' | 'book'
 
 export function DiaryView() {
+  const { data } = useApp()
   const [tab, setTab] = useState<DiaryTab>('write')
-  const [detail, setDetail] = useState<DateKey | null>(null)
+  const [jumpTo, setJumpTo] = useState<DateKey | null>(null)
+  const [lockSheet, setLockSheet] = useState(false)
+  const locked = !!data.settings.diaryLock
+  const [open, setOpen] = useState(() => !locked || isUnlocked())
+
+  // Mientras estás en el diario sigue abierto; al salir (o al dejar la app) se cierra en un minuto.
+  useEffect(() => {
+    if (!open) return
+    keepUnlocked()
+    const onVis = () => {
+      if (document.visibilityState === 'hidden') startRelock()
+      else if (isUnlocked()) keepUnlocked()
+      else setOpen(false)
+    }
+    document.addEventListener('visibilitychange', onVis)
+    return () => {
+      document.removeEventListener('visibilitychange', onVis)
+      startRelock()
+    }
+  }, [open])
+
+  const openDay = (d: DateKey) => {
+    setJumpTo(d)
+    setTab('book')
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  const lockButton = (
+    <button
+      onClick={() => setLockSheet(true)}
+      aria-label={locked ? 'Código del diario' : 'Poner código al diario'}
+      className={`flex items-center gap-1.5 rounded-full px-3 py-2 text-[13px] font-bold transition ${locked ? 'bg-ink text-cream' : 'bg-surface text-ink ring-1 ring-black/[0.06]'}`}
+    >
+      {locked ? <Lock size={14} /> : <LockOpen size={14} />} {locked ? 'Con código' : 'Poner código'}
+    </button>
+  )
+
+  if (locked && !open) {
+    return (
+      <>
+        <PageTitle title="Diario" />
+        <LockScreen onUnlock={() => setOpen(true)} />
+      </>
+    )
+  }
 
   return (
     <>
-      <PageTitle title="Diario" />
+      <div className="flex items-start justify-between gap-3">
+        <PageTitle title="Diario" />
+        <div className="shrink-0 pt-1">{lockButton}</div>
+      </div>
       <DiaryStats />
       <div className="mb-4 max-w-md">
         <Segmented
@@ -63,21 +95,13 @@ export function DiaryView() {
           onChange={setTab}
           options={[
             { value: 'write', label: <><PenLine size={15} /> Hoy</> },
-            { value: 'story', label: <><BookOpen size={15} /> Tu historia</> },
+            { value: 'book', label: <><BookOpen size={15} /> Mi libro</> },
           ]}
         />
       </div>
-      {tab === 'write' && <DayEditor onOpenDay={setDetail} />}
-      {tab === 'story' && <StoryTab onOpen={setDetail} />}
-      <DayDetailSheet
-        day={detail}
-        onClose={() => setDetail(null)}
-        onEdit={() => {
-          setDetail(null)
-          setTab('write')
-          window.scrollTo({ top: 0, behavior: 'smooth' })
-        }}
-      />
+      {tab === 'write' && <DayEditor onOpenDay={openDay} />}
+      {tab === 'book' && <BookTab jumpTo={jumpTo} onJumped={() => setJumpTo(null)} onOpen={openDay} onWriteToday={() => setTab('write')} />}
+      <LockSheet open={lockSheet} onClose={() => setLockSheet(false)} />
     </>
   )
 }
@@ -245,39 +269,12 @@ function DayEditor({ onOpenDay }: { onOpenDay: (d: DateKey) => void }) {
 
       <div className="space-y-4">
         <div className="rounded-[22px] bg-lilac/50 p-4 text-[13px] leading-relaxed text-ink/80">
-          🔒 <b className="text-ink">Tu página de hoy se cierra a medianoche.</b> Puedes escribir y cambiar lo que quieras hasta entonces; después queda guardada para siempre en «Tu historia».
+          📖 <b className="text-ink">Tu página de hoy se cierra a medianoche.</b> Puedes escribir y cambiar lo que quieras hasta entonces; después queda guardada como una página más de tu libro.
         </div>
         {mems.map((m) => (
           <MemoryCard key={m.day} day={m.day} label={m.label} onOpen={() => onOpenDay(m.day)} />
         ))}
       </div>
-    </div>
-  )
-}
-
-/** La foto existe en el diario pero no está en este dispositivo ni se pudo traer de la nube. */
-function PhotoMissing({ small }: { small?: boolean }) {
-  return (
-    <div className={`flex h-full w-full flex-col items-center justify-center gap-1.5 text-center text-muted ${small ? '' : 'px-6'}`}>
-      <ImageOff size={small ? 18 : 26} />
-      {!small && (
-        <>
-          <p className="text-[13px] font-semibold">Foto no disponible en este dispositivo</p>
-          <p className="text-[11px]">Se ve en el dispositivo donde la hiciste. Con cuenta, se sincroniza sola.</p>
-        </>
-      )}
-    </div>
-  )
-}
-
-/** Una foto (o su estado: cargando / no disponible) que llena su contenedor. */
-function Photo({ id, className = '', small }: { id: string; className?: string; small?: boolean }) {
-  const url = usePhoto(id)
-  if (url) return <img src={url} alt="" loading="lazy" className={`h-full w-full object-cover ${className}`} />
-  if (url === null) return <PhotoMissing small={small} />
-  return (
-    <div className="grid h-full w-full place-items-center">
-      <Loader2 className="animate-spin text-muted" size={small ? 16 : 22} />
     </div>
   )
 }
@@ -366,169 +363,6 @@ function DayPhotos({ day, photos }: { day: DateKey; photos: string[] }) {
   )
 }
 
-/** Visor a pantalla completa: deslizar, poner de portada y borrar. */
-function PhotoViewer({ viewer, onClose, onOpenDay }: { viewer: Viewer; onClose: () => void; onOpenDay?: (d: DateKey) => void }) {
-  const { data, today, actions } = useApp()
-  const confirm = useConfirm()
-  const [index, setIndex] = useState(0)
-  const touch = useRef<number | null>(null)
-  // En modo editable las fotos salen del diario, así reflejan portada y borrados al momento.
-  const photos = viewer?.editable && viewer.day ? (data.journal[viewer.day]?.photos ?? []) : (viewer?.photos ?? [])
-
-  useEffect(() => {
-    if (viewer) setIndex(viewer.index)
-  }, [viewer])
-  useEffect(() => {
-    if (viewer && !photos.length) onClose()
-    else if (index >= photos.length && photos.length) setIndex(photos.length - 1)
-  }, [photos.length]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!viewer) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose()
-      if (e.key === 'ArrowRight') setIndex((i) => Math.min(photos.length - 1, i + 1))
-      if (e.key === 'ArrowLeft') setIndex((i) => Math.max(0, i - 1))
-    }
-    window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [viewer, photos.length, onClose])
-
-  if (!viewer || !photos.length) return null
-  const i = Math.min(index, photos.length - 1)
-  const id = photos[i]
-  const day = viewer.day ?? id.slice(0, 10)
-  const title = data.journal[day]?.title
-
-  const remove = async () => {
-    if (!(await confirm({ title: '¿Borrar esta foto?', message: 'Se borrará de tu diario en todos tus dispositivos.', confirmLabel: 'Borrar', danger: true }))) return
-    actions.removePhoto(day, id)
-    void deletePhoto(id)
-  }
-
-  return createPortal(
-    <div
-      className="fixed inset-0 z-[60] flex animate-fade-in flex-col bg-black text-white"
-      onTouchStart={(e) => (touch.current = e.touches[0].clientX)}
-      onTouchEnd={(e) => {
-        if (touch.current === null) return
-        const dx = e.changedTouches[0].clientX - touch.current
-        if (dx < -50) setIndex(Math.min(photos.length - 1, i + 1))
-        if (dx > 50) setIndex(Math.max(0, i - 1))
-        touch.current = null
-      }}
-    >
-      <div className="flex items-center justify-between gap-3 px-4 pb-2 pt-[max(1rem,env(safe-area-inset-top))]">
-        <div className="min-w-0">
-          <p className="truncate text-[15px] font-bold">{title || formatDay(day, today)}</p>
-          <p className="text-[12px] text-white/60">
-            {title ? formatDay(day, today) : ''}
-            {title && photos.length > 1 ? ' · ' : ''}
-            {photos.length > 1 ? `${i + 1} de ${photos.length}` : ''}
-          </p>
-        </div>
-        <button onClick={onClose} aria-label="Cerrar visor" className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-white/10">
-          <X size={20} />
-        </button>
-      </div>
-      <div className="relative flex min-h-0 flex-1 items-center justify-center">
-        <ViewerImage id={id} />
-        {i > 0 && (
-          <button onClick={() => setIndex(i - 1)} aria-label="Foto anterior" className="absolute left-3 grid h-10 w-10 place-items-center rounded-full bg-white/15 backdrop-blur">
-            <ChevronLeft size={20} />
-          </button>
-        )}
-        {i < photos.length - 1 && (
-          <button onClick={() => setIndex(i + 1)} aria-label="Foto siguiente" className="absolute right-3 grid h-10 w-10 place-items-center rounded-full bg-white/15 backdrop-blur">
-            <ChevronRight size={20} />
-          </button>
-        )}
-      </div>
-      <div className="flex justify-center gap-2 px-4 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-3">
-        {viewer.editable && i > 0 && (
-          <button onClick={() => actions.setCover(day, id)} className="flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2.5 text-[13px] font-semibold">
-            <Star size={15} /> Poner de portada
-          </button>
-        )}
-        {viewer.editable && (
-          <button onClick={remove} className="flex items-center gap-1.5 rounded-full bg-white/15 px-4 py-2.5 text-[13px] font-semibold">
-            <Trash2 size={15} /> Borrar
-          </button>
-        )}
-        {onOpenDay && (
-          <button
-            onClick={() => {
-              onClose()
-              onOpenDay(day)
-            }}
-            className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2.5 text-[13px] font-bold text-black"
-          >
-            <BookOpen size={15} /> Ver ese día
-          </button>
-        )}
-      </div>
-    </div>,
-    document.body,
-  )
-}
-
-function ViewerImage({ id }: { id: string }) {
-  const url = usePhoto(id)
-  if (url) return <img src={url} alt="" className="max-h-full max-w-full object-contain" />
-  if (url === null) return <p className="px-8 text-center text-[14px] text-white/70">Foto no disponible en este dispositivo</p>
-  return <Loader2 className="animate-spin text-white/60" />
-}
-
-function DaySummaryCard({ s }: { s: DaySummary }) {
-  const facts = [
-  ].filter(Boolean) as string[]
-  const empty = s.habitsDue === 0 && s.tasksDone.length === 0 && facts.length === 0
-  return (
-    <Card title="Lo que hiciste">
-      {s.habitsDue > 0 && (
-        <div>
-          <p className="mb-2 text-[12px] font-bold text-muted">
-            HÁBITOS · {s.habitsDone.length}/{s.habitsDue}
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {s.habitsDone.map((h) => (
-              <span key={h.id} className="rounded-full bg-mint-soft px-2.5 py-1 text-[12px] font-semibold text-mint-dark">
-                {h.emoji} {h.name}
-              </span>
-            ))}
-            {s.habitsMissed.map((h) => (
-              <span key={h.id} className="rounded-full bg-cream px-2.5 py-1 text-[12px] font-medium text-muted line-through decoration-muted/40">
-                {h.emoji} {h.name}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-      {s.tasksDone.length > 0 && (
-        <div className="mt-4">
-          <p className="mb-1.5 text-[12px] font-bold text-muted">TAREAS HECHAS · {s.tasksDone.length}</p>
-          <ul className="space-y-1">
-            {s.tasksDone.map((t, i) => (
-              <li key={i} className="flex gap-2 text-[14px] text-ink">
-                <span className="text-mint-dark">✓</span> {t}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {facts.length > 0 && (
-        <div className="mt-4 flex flex-wrap gap-1.5">
-          {facts.map((f) => (
-            <span key={f} className="rounded-full bg-cream px-2.5 py-1 text-[12px] font-semibold text-ink/80">
-              {f}
-            </span>
-          ))}
-        </div>
-      )}
-      {empty && <p className="text-[13px] text-muted">Aún no hay nada registrado este día.</p>}
-    </Card>
-  )
-}
-
 function MemoryCard({ day, label, onOpen }: { day: DateKey; label: string; onOpen: () => void }) {
   const { data } = useApp()
   const j = data.journal[day]
@@ -548,12 +382,11 @@ function MemoryCard({ day, label, onOpen }: { day: DateKey; label: string; onOpe
   )
 }
 
-/* ---------- Tu historia: calendario, búsqueda y días ---------- */
+/* ---------- Mi libro: el diario página a página, con índice y búsqueda ---------- */
 
-function StoryTab({ onOpen }: { onOpen: (d: DateKey) => void }) {
+function BookTab({ jumpTo, onJumped, onOpen, onWriteToday }: { jumpTo: DateKey | null; onJumped: () => void; onOpen: (d: DateKey) => void; onWriteToday: () => void }) {
   const { data, today } = useApp()
   const [query, setQuery] = useState('')
-  const [limit, setLimit] = useState(20)
   const entryDays = useMemo(
     () =>
       Object.keys(data.journal)
@@ -562,7 +395,6 @@ function StoryTab({ onOpen }: { onOpen: (d: DateKey) => void }) {
     [data.journal, today],
   )
   const results = query.trim() ? searchJournal(data, query, today) : null
-  const list = results ?? entryDays
 
   const random = () => {
     const pool = entryDays.filter((d) => d !== today && (hasWriting(data.journal[d]) || data.journal[d].photos.length > 0))
@@ -570,63 +402,44 @@ function StoryTab({ onOpen }: { onOpen: (d: DateKey) => void }) {
     if (from.length) onOpen(from[Math.floor(Math.random() * from.length)])
   }
 
-  if (!entryDays.length) {
-    return (
-      <Card>
-        <div className="py-6 text-center">
-          <p className="text-3xl">📖</p>
-          <p className="mt-2 text-[15px] font-bold text-ink">Tu historia empieza hoy</p>
-          <p className="mt-1 text-[13px] text-muted">Cada día que escribas o subas una foto aparecerá aquí, en tu calendario y en tu línea del tiempo.</p>
-        </div>
-      </Card>
-    )
-  }
-
-  let lastMonth = ''
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_1.15fr] lg:items-start">
+    <div className="grid gap-6 lg:grid-cols-[1.15fr_1fr] lg:items-start">
+      <DiaryBook jumpTo={jumpTo} onJumped={onJumped} onWriteToday={onWriteToday} />
+
       <div className="space-y-3">
-        <MonthCalendar onOpen={onOpen} />
         {entryDays.length > 1 && (
           <button onClick={random} className="flex w-full items-center gap-3 rounded-[22px] bg-gradient-to-r from-lavender to-accent-deep p-3.5 text-left text-white transition active:scale-[0.99]">
             <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-white/20">
               <Dices size={20} />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block text-[14px] font-bold">Abrir un recuerdo al azar</span>
+              <span className="block text-[14px] font-bold">Abrir por una página al azar</span>
               <span className="block text-[12px] opacity-85">Vuelve a un día de tu vida</span>
             </span>
           </button>
         )}
-      </div>
-
-      <div>
-        <div className="relative mb-3">
+        <div className="relative">
           <Search size={17} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
           <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar en tu diario…" aria-label="Buscar en tu diario" className={`${inputCls} pl-11`} />
         </div>
-        {results && (
-          <p className="mb-2 px-1 text-[12px] font-semibold text-muted">
-            {results.length === 0 ? 'No hay nada con esas palabras' : `${results.length} ${results.length === 1 ? 'día' : 'días'}`}
-          </p>
-        )}
-        <ol className="space-y-3">
-          {list.slice(0, limit).map((d) => {
-            const month = formatMonth(monthOf(d))
-            const header = !results && month !== lastMonth
-            lastMonth = month
-            return (
-              <li key={d}>
-                {header && <p className="mb-2 mt-4 px-1 text-[13px] font-bold text-muted first:mt-0">{month.charAt(0).toUpperCase() + month.slice(1)}</p>}
-                <DayRow s={daySummary(data, d)} onOpen={() => onOpen(d)} />
-              </li>
-            )
-          })}
-        </ol>
-        {list.length > limit && (
-          <Button variant="ghost" className="mt-4 w-full" onClick={() => setLimit(limit + 30)}>
-            Ver días anteriores
-          </Button>
+        {results ? (
+          <>
+            <p className="px-1 text-[12px] font-semibold text-muted">
+              {results.length === 0 ? 'No hay nada con esas palabras' : `${results.length} ${results.length === 1 ? 'día' : 'días'} · toca uno para abrir el libro por ahí`}
+            </p>
+            <ol className="space-y-3">
+              {results.slice(0, 30).map((d) => (
+                <li key={d}>
+                  <DayRow s={daySummary(data, d)} onOpen={() => onOpen(d)} />
+                </li>
+              ))}
+            </ol>
+          </>
+        ) : (
+          <>
+            <p className="px-1 pt-1 text-[13px] font-bold text-muted">Índice</p>
+            <MonthCalendar onOpen={onOpen} />
+          </>
         )}
       </div>
     </div>
@@ -745,63 +558,5 @@ function DayRow({ s, onOpen }: { s: DaySummary; onOpen: () => void }) {
         </div>
       )}
     </button>
-  )
-}
-
-/* ---------- Detalle de un día ---------- */
-
-function DayDetailSheet({ day, onClose, onEdit }: { day: DateKey | null; onClose: () => void; onEdit: () => void }) {
-  const { data, today } = useApp()
-  const [viewer, setViewer] = useState<Viewer>(null)
-  const s = day ? daySummary(data, day) : null
-  return (
-    <Modal open={!!day} onClose={onClose} title={day ? formatDay(day, today) : ''} wide>
-      {s && (
-        <div className="space-y-4">
-          {s.photos.length > 0 && (
-            <div>
-              <button onClick={() => setViewer({ photos: s.photos, index: 0, day: s.day })} className="block aspect-[4/3] w-full overflow-hidden rounded-[22px] bg-cream">
-                <Photo id={s.photos[0]} />
-              </button>
-              {s.photos.length > 1 && (
-                <div className="mt-1.5 grid grid-cols-6 gap-1.5">
-                  {s.photos.slice(1).map((p, i) => (
-                    <button key={p} onClick={() => setViewer({ photos: s.photos, index: i + 1, day: s.day })} className="aspect-square overflow-hidden rounded-xl bg-cream">
-                      <Photo id={p} small />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
-          {s.title && <h3 className="text-[22px] font-extrabold leading-tight tracking-tight text-ink">{s.title}</h3>}
-          {s.mood && (
-            <p className="text-[14px] text-ink">
-              <span className="mr-1.5 align-middle text-2xl">{MOODS[s.mood - 1].emoji}</span> Te sentiste <b>{MOODS[s.mood - 1].label.toLowerCase()}</b>
-            </p>
-          )}
-          {s.note && <p className="whitespace-pre-wrap text-[15px] leading-relaxed text-ink">{s.note}</p>}
-          {s.gratitude.length > 0 && (
-            <div className="rounded-2xl bg-lilac/50 p-3">
-              <p className="mb-1 text-[12px] font-bold text-rose-500">❤️ AGRADECISTE</p>
-              <ul className="space-y-0.5 text-[14px] text-ink">
-                {s.gratitude.map((g, i) => (
-                  <li key={i}>· {g}</li>
-                ))}
-              </ul>
-            </div>
-          )}
-          <DaySummaryCard s={s} />
-          {s.day === today ? (
-            <Button variant="ghost" className="w-full" onClick={onEdit}>
-              <PenLine size={16} /> Seguir escribiendo hoy
-            </Button>
-          ) : (
-            <p className="text-center text-[12px] text-muted">🔒 Página guardada para siempre</p>
-          )}
-        </div>
-      )}
-      <PhotoViewer viewer={viewer} onClose={() => setViewer(null)} />
-    </Modal>
   )
 }

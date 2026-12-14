@@ -19,7 +19,9 @@ export function EventsPanel() {
   const days = daysInMonth(month)
   const lead = dow(days[0])
   const dayEvents = eventsOn(data, selected)
-  const list = upcomingEvents(data, today).slice(0, 8)
+  // Solo lo de esta semana: lo demás se ve en el calendario.
+  const list = upcomingEvents(data, today).filter((x) => x.daysLeft <= 7)
+  const later = upcomingEvents(data, today).length - list.length
 
   return (
     <div className="mx-auto grid max-w-4xl gap-4 lg:grid-cols-[1.2fr_1fr] lg:items-start">
@@ -91,9 +93,13 @@ export function EventsPanel() {
         </div>
       </Card>
 
-      <Card title="Lo que viene">
+      <Card title="Esta semana">
         {list.length === 0 ? (
-          <p className="text-[13px] text-muted">Cumpleaños, viajes, exámenes… Anótalos en el calendario y te lo recordaremos al entrar cuando falten 5 días o menos.</p>
+          <p className="text-[13px] text-muted">
+            {data.events.length
+              ? 'Nada en los próximos 7 días. Lo que está más lejos lo tienes marcado en el calendario.'
+              : 'Cumpleaños, viajes, exámenes… Anótalos en el calendario. Aparecerán aquí y en Hoy cuando quede una semana o menos.'}
+          </p>
         ) : (
           <ul className="-mx-1 space-y-1">
             {list.map(({ event, next, daysLeft }) => (
@@ -117,6 +123,11 @@ export function EventsPanel() {
               </li>
             ))}
           </ul>
+        )}
+        {list.length > 0 && later > 0 && (
+          <p className="mt-2 px-1 text-[12px] text-muted">
+            Y {later} {later === 1 ? 'fecha más adelante' : 'fechas más adelante'}, en el calendario.
+          </p>
         )}
       </Card>
       <EventSheet state={sheet} onClose={() => setSheet(null)} />

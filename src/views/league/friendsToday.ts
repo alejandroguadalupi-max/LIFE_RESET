@@ -12,7 +12,13 @@ const emit = () => listeners.forEach((l) => l())
 export function refreshFriendsToday() {
   loading = friendsToday()
     .then((s) => {
-      state = s
+      // Rellena lo que falte si el servidor aún tiene la versión anterior de social.sql.
+      state = {
+        leagues: Number(s.leagues) || 0,
+        me: { played: !!s.me?.played, posted: !!s.me?.posted, mission: !!s.me?.mission, points: s.me?.points ?? 0, avatar: s.me?.avatar ?? null },
+        reactions: s.reactions ?? [],
+        friends: (s.friends ?? []).map((f) => ({ ...f, avatar: f.avatar ?? null, mission: !!f.mission, points: f.points ?? 0 })),
+      }
     })
     .catch(() => {
       state = null

@@ -5,10 +5,10 @@ import { Logo } from '../Logo'
 import { TABS, type TabId } from './tabs'
 import { useFriendsToday } from '../../views/league/friendsToday'
 
-/** Punto rojo en Liga si hoy aún te falta jugar el reto o subir tu foto. */
+/** Punto rojo en Liga si hoy aún te falta la misión o subir tu foto. */
 function LeagueDot() {
   const ft = useFriendsToday()
-  if (!ft || ft.leagues === 0 || (ft.me.played && ft.me.posted)) return null
+  if (!ft || ft.leagues === 0 || (ft.me.mission && ft.me.posted)) return null
   return <span aria-label="Tienes cosas pendientes hoy" className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 rounded-full bg-rose-500 ring-2 ring-cream" />
 }
 

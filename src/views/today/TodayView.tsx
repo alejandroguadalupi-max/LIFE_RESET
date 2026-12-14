@@ -17,9 +17,10 @@ import { HabitSheet } from '../habits/HabitSheet'
 import { useHabitToggle } from '../habits/useHabitToggle'
 import { TasksPanel } from './TasksPanel'
 import { useCloud } from '../../state/CloudContext'
-import { DailyGame } from '../league/DailyGame'
 import { WrappedBanner } from '../league/Wrapped'
 import { useFriendsToday } from '../league/friendsToday'
+import { Avatar } from '../league/Avatar'
+import { MissionCard } from '../league/DayPoints'
 
 export function TodayView({ go }: { go: (tab: TabId) => void }) {
   return (
@@ -29,6 +30,7 @@ export function TodayView({ go }: { go: (tab: TabId) => void }) {
         <div className="space-y-4">
           <WrappedBanner />
           <DayScoreCard />
+          <MissionCard onLeague={() => go('liga')} />
           <div id="habitos-hoy" className="scroll-mt-20">
             <HabitsTasksCard onManage={() => go('habitos')} />
           </div>
@@ -43,16 +45,10 @@ export function TodayView({ go }: { go: (tab: TabId) => void }) {
   )
 }
 
-/** El reto del día y lo que ha hecho hoy tu liga. Sin cuenta, invita a la liga. */
+/** Lo que ha hecho hoy tu liga. Sin cuenta, invita a la liga. */
 function GameTeaser({ onOpen }: { onOpen: () => void }) {
   const cloud = useCloud()
-  if (cloud.user)
-    return (
-      <>
-        <LeagueToday onOpen={onOpen} />
-        <DailyGame compact goHabits={() => document.getElementById('habitos-hoy')?.scrollIntoView({ behavior: 'smooth' })} />
-      </>
-    )
+  if (cloud.user) return <LeagueToday onOpen={onOpen} />
   if (!cloud.enabled) return null
   return (
     <button
@@ -62,21 +58,14 @@ function GameTeaser({ onOpen }: { onOpen: () => void }) {
       <span className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full bg-[#f43f8e]/40 blur-3xl" />
       <span className="relative block text-[20px] font-extrabold leading-tight">Compite con tus amigos</span>
       <span className="relative mt-1.5 block text-[14px] leading-snug text-white/85">
-        🧠 Un reto de 1 minuto al día · 📸 la foto del día de cada uno · 🏆 gana quien más sume hasta el 31 de diciembre.
+        Sumad puntos cada día con vuestros hábitos, la misión del día y usando menos las redes. 📸 Cada uno sube su foto del día. 🏆 Gana quien más sume hasta el 31 de diciembre.
       </span>
       <span className="relative mt-4 inline-block rounded-full bg-white px-4 py-2 text-[14px] font-extrabold text-[#3b2a8a]">Crear mi liga</span>
     </button>
   )
 }
 
-const AVATAR_COLORS = ['#f43f5e', '#f97316', '#eab308', '#22c55e', '#06b6d4', '#3b82f6', '#8b5cf6', '#ec4899']
-function avatarColor(name: string) {
-  let h = 0
-  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0
-  return AVATAR_COLORS[h % AVATAR_COLORS.length]
-}
-
-/** Quién de tu liga ha jugado ya y quién ha subido su foto hoy. */
+/** Quién de tu liga ha sumado hoy, quién ha subido foto y cómo vas tú. */
 function LeagueToday({ onOpen }: { onOpen: () => void }) {
   const ft = useFriendsToday()
   if (!ft) return null
@@ -86,42 +75,56 @@ function LeagueToday({ onOpen }: { onOpen: () => void }) {
         <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-gradient-to-br from-[#ff7a59] to-[#f43f8e] text-[24px]">👥</span>
         <span className="min-w-0">
           <span className="block text-[16px] font-extrabold text-ink">Crea tu liga</span>
-          <span className="block text-[13px] text-muted">Invita a tus amigos y competid cada día.</span>
+          <span className="block text-[13px] text-muted">Invita a tus amigos y competid viviendo mejor.</span>
         </span>
       </button>
     )
   }
-  const people = [{ nickname: 'Tú', ...ft.me }, ...ft.friends]
-  const played = people.filter((p) => p.played).length
+  const people = [{ nickname: 'Tú', me: true, ...ft.me }, ...ft.friends.map((f) => ({ ...f, me: false }))].sort((a, b) => b.points - a.points)
+  const rank = 1 + people.filter((p) => p.points > ft.me.points).length
   const posted = ft.friends.filter((f) => f.posted).length
+  const reactions = ft.reactions
   return (
     <section className="animate-fade-up rounded-[28px] bg-surface p-5 ring-1 ring-black/[0.05]">
-      <div className="flex items-baseline justify-between gap-3">
+      <button onClick={onOpen} className="flex w-full items-baseline justify-between gap-3 text-left">
         <h2 className="text-[18px] font-extrabold text-ink">Tu liga hoy</h2>
         <p className="text-[13px] font-semibold text-muted">
-          {played} de {people.length} {played === 1 ? 'ha jugado' : 'han jugado'}
+          {ft.me.points > 0 ? (
+            <>
+              <b className="text-ink">{ft.me.points} pts</b> · vas {rank}.º de {people.length}
+            </>
+          ) : (
+            'Aún no has sumado'
+          )}
         </p>
-      </div>
+      </button>
       <div className="-mx-5 mt-3 flex gap-3 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
         {people.map((p, i) => (
-          <div key={i} className="w-14 shrink-0 text-center">
-            <div className="relative mx-auto h-14 w-14">
-              <span
-                className={`grid h-14 w-14 place-items-center rounded-full text-[20px] font-extrabold text-white ${p.played ? 'ring-[3px] ring-mint ring-offset-2 ring-offset-surface' : 'opacity-60'}`}
-                style={{ background: avatarColor(p.nickname) }}
-              >
-                {p.nickname.charAt(0).toUpperCase()}
+          <button key={i} onClick={onOpen} className="w-[60px] shrink-0 text-center">
+            <span className={`relative mx-auto block h-[60px] w-[60px] rounded-full p-[3px] ${p.posted ? 'bg-gradient-to-tr from-[#fbbf24] via-[#f43f5e] to-[#a855f7]' : 'bg-black/10'}`}>
+              <span className="block h-full w-full rounded-full bg-surface p-[2px]">
+                <Avatar name={p.nickname} path={p.avatar} size={50} />
               </span>
-              {p.posted && <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-surface text-[13px] shadow">📸</span>}
-            </div>
-            <p className="mt-1.5 truncate text-[12px] font-semibold text-ink">{p.nickname}</p>
-          </div>
+              {p.mission && <span className="absolute -bottom-1 -right-1 grid h-6 w-6 place-items-center rounded-full bg-surface text-[13px] shadow">🎯</span>}
+            </span>
+            <span className="mt-1 block truncate text-[12px] font-semibold text-ink">{p.nickname}</span>
+            <span className={`block text-[11px] font-bold tabular-nums ${p.points ? 'text-lavender-dark' : 'text-muted'}`}>{p.points} pts</span>
+          </button>
         ))}
       </div>
+      {reactions.length > 0 && (
+        <button onClick={onOpen} className="mt-3 flex w-full items-center gap-2 rounded-2xl bg-cream px-3 py-2.5 text-left">
+          <span className="text-[20px]">{reactions[0].emoji}</span>
+          <span className="min-w-0 text-[13px] text-ink">
+            <b>{reactions.slice(0, 2).map((r) => r.nickname).join(' y ')}</b>
+            {reactions.length > 2 ? ` y ${reactions.length - 2} más` : ''} {reactions.length === 1 ? 'ha reaccionado' : 'han reaccionado'} a tu foto
+          </span>
+        </button>
+      )}
       {!ft.me.posted && (
         <button
           onClick={onOpen}
-          className="mt-4 flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#ff7a59] via-[#f43f8e] to-[#a855f7] px-4 py-3 text-left text-white shadow-[0_12px_26px_-14px_rgba(244,63,142,0.8)]"
+          className="mt-3 flex w-full items-center gap-3 rounded-2xl bg-gradient-to-r from-[#ff7a59] via-[#f43f8e] to-[#a855f7] px-4 py-3 text-left text-white shadow-[0_12px_26px_-14px_rgba(244,63,142,0.8)]"
         >
           <span className="text-[24px]">📸</span>
           <span className="min-w-0">
@@ -158,13 +161,13 @@ function Greeting() {
 
 const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 
-/** Fechas importantes de los próximos 5 días, con hoja de calendario. */
+/** Fechas importantes de esta semana (las más lejanas solo están en el calendario). */
 function UpcomingCard({ onOpen }: { onOpen: () => void }) {
   const { data, today } = useApp()
-  const soon = upcomingEvents(data, today).filter((x) => x.daysLeft <= 5)
+  const soon = upcomingEvents(data, today).filter((x) => x.daysLeft <= 7)
   if (!soon.length) return null
   return (
-    <Card title="Próximas fechas" icon={<CalendarHeart size={19} />}>
+    <Card title="Esta semana" icon={<CalendarHeart size={19} />}>
       <ul className="-mx-2 space-y-1">
         {soon.map(({ event, next, daysLeft }) => {
           const d = fromKey(next)

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useReducer, useState } from 'react'
 import { todayKey, toKey } from '../lib/date'
 import { createInitialData, reducer, rollover } from '../lib/logic'
 import { localStorageAdapter, type StorageAdapter } from '../lib/storage'
-import type { AppData, AreaId, DateKey, Habit, LifeEvent, LifeGoal, Mood, SavingsGoal, Settings, Task, Transaction, Wish } from '../lib/types'
+import type { AppData, AreaId, DateKey, DiaryLock, Habit, LifeEvent, LifeGoal, Mood, SavingsGoal, Settings, Task, Transaction, Wish } from '../lib/types'
 
 function init(adapter: StorageAdapter): AppData {
   const today = todayKey()
@@ -110,6 +110,8 @@ export function useLifeReset(adapter: StorageAdapter = localStorageAdapter) {
       setSocial: (minutes: number | null, day?: DateKey) => dispatch({ type: 'SET_SOCIAL', day: day ?? t(), minutes, today: t() }),
       addUrge: () => dispatch({ type: 'ADD_URGE', today: t() }),
       readStory: (id: string) => dispatch({ type: 'READ_STORY', id, today: t() }),
+      toggleMission: (id: string) => dispatch({ type: 'TOGGLE_MISSION', id, today: t() }),
+      setDiaryLock: (lock: DiaryLock | null) => dispatch({ type: 'SET_DIARY_LOCK', lock }),
 
       replace: (d: AppData) => dispatch({ type: 'REPLACE', data: d, today: t() }),
       resetAll: () => {

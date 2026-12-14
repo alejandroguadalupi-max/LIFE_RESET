@@ -1,20 +1,26 @@
 import { useCallback, useEffect, useState } from 'react'
-import { getProfile, setNickname } from '../../lib/social'
+import { getProfile, removeAvatar, setNickname, uploadAvatar } from '../../lib/social'
 import { useCloud } from '../../state/CloudContext'
+import { refreshFriendsToday } from './friendsToday'
 
-/** El apodo con el que te ven en las ligas y en tus historias. */
+/** El apodo y la foto con los que te ven en las ligas y en tus historias. */
 export function useProfile(enabled = true) {
   const cloud = useCloud()
-  const [state, setState] = useState<{ loaded: boolean; nickname: string | null; error: boolean }>({ loaded: false, nickname: null, error: false })
+  const [state, setState] = useState<{ loaded: boolean; nickname: string | null; avatar: string | null; error: boolean }>({
+    loaded: false,
+    nickname: null,
+    avatar: null,
+    error: false,
+  })
 
   const reload = useCallback(() => {
     if (!cloud.user) {
-      setState({ loaded: true, nickname: null, error: false })
+      setState({ loaded: true, nickname: null, avatar: null, error: false })
       return
     }
     getProfile()
-      .then((p) => setState({ loaded: true, nickname: p?.nickname ?? null, error: false }))
-      .catch(() => setState({ loaded: true, nickname: null, error: true }))
+      .then((p) => setState({ loaded: true, nickname: p?.nickname ?? null, avatar: p?.avatar ?? null, error: false }))
+      .catch(() => setState({ loaded: true, nickname: null, avatar: null, error: true }))
   }, [cloud.user])
 
   useEffect(() => {
@@ -23,9 +29,24 @@ export function useProfile(enabled = true) {
 
   const save = useCallback(async (nick: string) => {
     const p = await setNickname(nick)
-    setState({ loaded: true, nickname: p.nickname, error: false })
+    setState((s) => ({ ...s, loaded: true, nickname: p.nickname, error: false }))
     return p.nickname
   }, [])
 
-  return { ...state, save, reload }
+  const savePhoto = useCallback(
+    async (blob: Blob | null) => {
+      if (!cloud.user) return
+      if (blob) {
+        const path = await uploadAvatar(cloud.user.id, blob)
+        setState((s) => ({ ...s, avatar: path }))
+      } else {
+        await removeAvatar()
+        setState((s) => ({ ...s, avatar: null }))
+      }
+      refreshFriendsToday()
+    },
+    [cloud.user],
+  )
+
+  return { ...state, save, savePhoto, reload }
 }

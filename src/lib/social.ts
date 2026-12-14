@@ -58,7 +58,7 @@ export const errorText = (e: unknown) => (e instanceof SocialError ? e.message :
 
 /* ---------- Perfil ---------- */
 
-export const getProfile = () => rpc<{ nickname: string } | null>('get_my_profile')
+export const getProfile = () => rpc<{ nickname: string; avatar: string | null } | null>('get_my_profile')
 export const setNickname = (nickname: string) => rpc<{ nickname: string }>('set_nickname', { p_nickname: nickname })
 
 /* ---------- Ligas ---------- */
@@ -76,10 +76,13 @@ export interface Player {
   me: boolean
   id: string
   nickname: string
+  avatar: string | null
   points: number
   days: number
   today_points: number | null
   played_today: boolean
+  mission_today: boolean
+  posted_today: boolean
   streak: number
 }
 
@@ -175,6 +178,7 @@ export interface YearSummary {
   days: number
   best_day: { day: string; total: number } | null
   best_streak: number
+  missions: number
   answered: number
   correct: number
   leagues: { name: string; emoji: string; members: number; rank: number }[]
@@ -235,17 +239,27 @@ export async function shareText(text: string): Promise<'shared' | 'copied' | 'fa
 export const LEAGUE_PHOTO_BUCKET = 'league-photos'
 export const REACTIONS = ['🔥', '👏', '😂', '😍', '💪'] as const
 
+export interface Reactor {
+  nickname: string
+  avatar: string | null
+  emoji: string
+}
+
 export interface DayPhoto {
   id: string
   day: string
   created_at: string
+  owner: string
   nickname: string
+  avatar: string | null
   mine: boolean
   caption: string
   locked: boolean
   path: string | null
   reactions: Record<string, number>
   my_reaction: string | null
+  /** Solo en tus fotos: quién ha reaccionado y con qué. */
+  reactors: Reactor[] | null
 }
 
 export interface LeaguePhotos {
@@ -254,10 +268,21 @@ export interface LeaguePhotos {
   photos: DayPhoto[]
 }
 
+export interface FriendToday {
+  nickname: string
+  avatar: string | null
+  played: boolean
+  mission: boolean
+  points: number
+  posted: boolean
+}
+
 export interface FriendsToday {
   leagues: number
-  me: { played: boolean; posted: boolean }
-  friends: { nickname: string; played: boolean; posted: boolean }[]
+  me: { played: boolean; posted: boolean; mission: boolean; points: number; avatar: string | null }
+  /** Reacciones a tu foto de hoy. */
+  reactions: Reactor[]
+  friends: FriendToday[]
 }
 
 /** El día de la app es el de Madrid (igual que en el servidor). */
@@ -292,23 +317,73 @@ export async function deleteDayPhoto(id: string) {
 
 const signed = new Map<string, { url: string; until: number }>()
 
-/** Enlaces temporales para ver las fotos (Storage es privado). */
-export async function photoUrls(paths: string[]): Promise<Record<string, string>> {
+/** Enlaces temporales para ver fotos de un bucket privado (se guardan 50 minutos). */
+export async function signedUrls(bucket: string, paths: string[]): Promise<Record<string, string>> {
   const out: Record<string, string> = {}
   const missing: string[] = []
-  for (const p of paths) {
-    const c = signed.get(p)
+  for (const p of new Set(paths)) {
+    const c = signed.get(`${bucket}/${p}`)
     if (c && c.until > Date.now()) out[p] = c.url
     else missing.push(p)
   }
   if (missing.length && supabase) {
-    const { data } = await supabase.storage.from(LEAGUE_PHOTO_BUCKET).createSignedUrls(missing, 3600)
+    const { data } = await supabase.storage.from(bucket).createSignedUrls(missing, 3600)
     for (const d of data ?? []) {
       if (d.signedUrl && d.path) {
         out[d.path] = d.signedUrl
-        signed.set(d.path, { url: d.signedUrl, until: Date.now() + 50 * 60 * 1000 })
+        signed.set(`${bucket}/${d.path}`, { url: d.signedUrl, until: Date.now() + 50 * 60 * 1000 })
       }
     }
   }
   return out
 }
+
+/** Enlace ya conocido (sin pedirlo otra vez), si lo hay. */
+export const cachedUrl = (bucket: string, path: string) => {
+  const c = signed.get(`${bucket}/${path}`)
+  return c && c.until > Date.now() ? c.url : undefined
+}
+
+export const photoUrls = (paths: string[]) => signedUrls(LEAGUE_PHOTO_BUCKET, paths)
+
+/* ---------- Foto de perfil ---------- */
+
+export const AVATAR_BUCKET = 'avatars'
+
+/** Sube tu foto de perfil y la pone (borra la anterior). */
+export async function uploadAvatar(userId: string, blob: Blob) {
+  if (!supabase) throw new SocialError('not_ready', MESSAGES.not_ready)
+  const rand = (Math.random().toString(36).slice(2) + 'xxxxxxxx').slice(0, 10)
+  const path = `${userId}/avatar-${rand}.jpg`
+  const bucket = supabase.storage.from(AVATAR_BUCKET)
+  const up = await bucket.upload(path, blob, { contentType: 'image/jpeg', upsert: false })
+  if (up.error) throw toError({ message: /bucket/i.test(up.error.message) ? 'not_ready' : up.error.message })
+  try {
+    const r = await rpc<{ avatar: string; old_path: string | null }>('set_avatar', { p_path: path })
+    if (r.old_path) void bucket.remove([r.old_path])
+    return path
+  } catch (e) {
+    void bucket.remove([path])
+    throw e
+  }
+}
+
+export async function removeAvatar() {
+  const r = await rpc<{ old_path: string | null }>('set_avatar', { p_path: null })
+  if (r.old_path && supabase) await supabase.storage.from(AVATAR_BUCKET).remove([r.old_path])
+}
+
+/* ---------- Puntos del día ---------- */
+
+export interface DayReport {
+  day: string
+  base: number
+  streak: number
+  multiplier: number
+  total: number
+  /** Días seguidos con 50+ puntos hasta ayer. */
+  streak_before: number
+}
+
+export const reportDay = (x: { habitsDone: number; habitsDue: number; social: number | null; diary: boolean; mission: boolean }) =>
+  rpc<DayReport>('report_day', { p_habits_done: x.habitsDone, p_habits_due: x.habitsDue, p_social: x.social, p_diary: x.diary, p_mission: x.mission })

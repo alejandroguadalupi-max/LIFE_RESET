@@ -2,7 +2,7 @@
 
 > Organiza tu vida en 5 minutos al día.
 
-Tu vida y tu progreso en una app, pensada para ayudarte a usar menos las redes sociales: hábitos diarios, tareas del día, historias reales de superación (y las de la comunidad), un **reto diario para competir en ligas con amigos**, un diario con fotos que se guarda para siempre, metas y fechas importantes. Funciona desde un enlace, sin instalar nada, y se puede añadir a la pantalla de inicio.
+Tu vida y tu progreso en una app, pensada para ayudarte a usar menos las redes sociales: hábitos diarios, tareas del día, historias reales de superación (y las de la comunidad), una **misión del día en la vida real**, **ligas con amigos donde se suman puntos viviendo** (hábitos, misión, menos redes y diario), un **diario con código que se lee como un libro**, metas y fechas importantes. Funciona desde un enlace, sin instalar nada, y se puede añadir a la pantalla de inicio.
 
 **Tecnología:** React 19 · TypeScript · Vite · Tailwind CSS 4 · Lucide Icons. Supabase (opcional) para cuentas, sincronización y fotos.
 
@@ -12,11 +12,11 @@ Tu vida y tu progreso en una app, pensada para ayudarte a usar menos las redes s
 
 | Pestaña | Contenido |
 |---|---|
-| **Hoy** | Saludo · **puntuación del día** (hábitos + tareas + diario) · racha de días entrando · **hábitos diarios y tareas de hoy en una sola tarjeta: deslizas a la izquierda para pasar de una a otra** · tu dosis de dopamina del día · **reto del día** · **próximas fechas** (≤ 5 días) |
+| **Hoy** | Saludo · **puntuación del día** (hábitos + tareas + diario) · racha de días entrando · **misión del día** (algo pequeño en la vida real, la misma para todos; al cumplirla, confeti) · **hábitos diarios y tareas de hoy en una sola tarjeta: deslizas a la izquierda para pasar de una a otra** · **“Tu liga hoy”** (fotos de perfil, puntos de hoy de cada uno, quién ha cumplido la misión y ha subido foto, y quién ha reaccionado a la tuya) · tu dosis de dopamina del día · **fechas de esta semana** (las más lejanas solo están en el calendario) |
 | **Hábitos** | Hábitos **diarios** (siempre los mismos, todos los días); se editan o eliminan con el botón **⋯** de cada hábito · **historial completo**: un círculo por cada día del año, para todos juntos y para cada uno · racha por hábito · últimos 7 días (se puede corregir un olvido) · ficha con racha, mejor racha, % de 30 días y mapa de calor |
 | **Dopamina** | **Feed vertical tipo TikTok.** Cada historia (47 reales, con fuente) se cuenta **por partes, como un story**: empieza con un gancho sin nombre (“¿Sabes quién es?”), toca para descubrirlo y seguir; toca a la izquierda para volver. Cada pocas historias, una tarjeta **“Para y piensa”**. **Comunidad:** los usuarios con cuenta publican su propia historia de superación (con nombre o anónima); se puede dar “me gusta” y denunciar. Las de la comunidad también aparecen mezcladas en “Para ti” |
-| **Liga** | **Reto diario:** 3 preguntas curiosas al día, las mismas para todos, una sola partida (20 s por pregunta, 30 s las de “adivina el número”). Se desbloquea al registrar hábitos, pero los hábitos no puntúan. **Racha de días jugando:** ×1,2 desde 3 días, ×1,5 desde 7, ×2 desde 30. Resultado para compartir con cuadrados 🟩🟨🟥. **Ligas de amigos** independientes (código o enlace de invitación, hasta 50 jugadores; dentro de una liga no se repiten nombres), clasificación individual por puntos. **Foto del día:** cada uno sube una foto de su día (nueva o del diario) que solo ve su liga; **las de hoy de los demás se desbloquean al subir la tuya**, con reacciones. En Hoy, **“Tu liga hoy”** muestra quién ha jugado y quién ha subido su foto, y la pestaña Liga lleva un punto rojo si te falta algo. La temporada es el año natural y termina el **31 de diciembre** con el **resumen del año** (tipo Wrapped: días, hábitos, tareas, diario, metas, reto y puesto en cada liga) |
-| **Diario** | Racha de escritura, días escritos y fotos · **Hoy:** **hasta 6 fotos** (portada + miniaturas, visor a pantalla completa), **titular del día**, ánimo, preguntas que te ayudan a escribir, contador de palabras, 3 gratitudes y **recuerdos** de hace una semana, un mes y un año · **solo se escribe el día de hoy: a medianoche la página se cierra y queda guardada para siempre** · **Tu historia:** calendario del mes con la portada o el ánimo de cada día, buscador (sin importar tildes), un recuerdo al azar y la línea del tiempo |
+| **Liga** | **Puntos del día (máx. 100):** hábitos hasta 40 (con menos de 3 hábitos no se llega al máximo), misión del día 30, redes sociales 20 (30 min o menos; 15 hasta 1 h; 5 hasta 2 h) y diario 10. Se mandan solos al servidor mientras usas la app y el día se cierra a medianoche. **Racha:** días seguidos con 50+ puntos; ×1,2 desde 3 días, ×1,5 desde 7, ×2 desde 30. Va de honor (es entre amigos). **Ligas de amigos** independientes (código o enlace, hasta 50; dentro de una liga no se repiten nombres) con **foto de perfil** y clasificación. **Fotos del día como historias:** cada uno sube una (nueva o del diario, también como prueba de la misión); se pasan a pantalla completa tocando a los lados, manteniendo para pausar y deslizando para cambiar de persona; **reacciones** que ve quien subió la foto. **Las de hoy se desbloquean al subir la tuya.** Para no engancharse: solo fotos de hoy y ayer, y al terminar sale “Ya estás al día”. La pestaña lleva un punto rojo si te falta la misión o la foto. La temporada termina el **31 de diciembre** con el **resumen del año** (puntos, misiones y puesto en cada liga) |
+| **Diario** | **Código de 4 cifras opcional** (solo se guarda su huella; se cierra solo un minuto después de salir; si lo olvidas, se quita con la contraseña de tu cuenta) · racha de escritura, días escritos y fotos · **Hoy:** **hasta 6 fotos**, **titular del día**, ánimo, preguntas que te ayudan a escribir, 3 gratitudes y **recuerdos** · **solo se escribe el día de hoy: a medianoche la página se cierra** · **Mi libro:** el diario como un libro de verdad, **una página por día** con su foto (tipo polaroid), lo que escribiste a mano, el ánimo y sellos de hábitos y misión; se pasa la página deslizando o tocando los bordes. Índice por meses, buscador y una página al azar |
 | **Metas** | **Mis metas:** te pregunta qué quieres conseguir y por qué; cada día escribes **qué has hecho para acercarte** y se va formando la historia de esa meta; al lograrla, “¡La he conseguido!” · **Calendario:** el mes con los eventos de cada día, tocas un día para verlos o anotar algo, y lo que viene (anuales o puntuales). Los avisos se ven al entrar en la app, no en el móvil |
 | **Tú** (botón 🔥 arriba) | Simple: **racha de días seguidos entrando en la app**, mejor racha, días en total y el **cuadro de constancia** (20 semanas) |
 
@@ -68,7 +68,9 @@ src/
     stats.ts        Rachas, puntuación del día, descubrimientos
     daylog.ts       Resumen de cada día para el historial y recuerdos
     stories.ts      Historias reales de superación, ganchos y tarjetas “Para y piensa” (feed)
-    social.ts       Liga, reto diario e historias de la comunidad (llamadas a Supabase)
+    social.ts       Liga, puntos del día, fotos e historias de la comunidad (llamadas a Supabase)
+    missions.ts     Misiones del día y cálculo de puntos (igual que en el servidor)
+    lock.ts         Código del diario (SHA-256 con sal y muchas vueltas)
     wrapped.ts      Resumen del año
     photos.ts       Fotos: compresión, IndexedDB y subida a Supabase Storage
     storage.ts      Guardado local (localStorage)
@@ -84,8 +86,8 @@ src/
     habits/         Pestaña Hábitos (+ ficha de hábito)
     goals/          Pestaña Metas (mis metas y sus avances, calendario)
     dopamine/       Pestaña Dopamina (feed de historias y comunidad)
-    league/         Pestaña Liga (reto diario, ligas, resumen del año)
-    diary/          Pestaña Diario (hoy y tu historia)
+    league/         Pestaña Liga (puntos, fotos como historias, ligas, perfil, resumen del año)
+    diary/          Pestaña Diario (hoy, el libro y el código)
     you/            Pestaña Tú
 ```
 
@@ -119,7 +121,9 @@ Todo vive en [`supabase/social.sql`](supabase/social.sql): tablas con RLS y **si
 - **Preguntas:** [`supabase/questions.sql`](supabase/questions.sql) trae 211 (unos 70 días sin repetir; después vuelven a rotar). Cada día salen 2 de opciones y 1 de número, en un orden fijo igual para todos. Para añadir más: nuevas filas en `quiz_questions` (Table Editor o SQL). Para fijar una pregunta a un día concreto, rellena su columna `day`: tiene prioridad sobre la rotación.
 - **Historias de la comunidad:** se publican al momento (máx. 3 al día por persona) y se ocultan solas con 3 denuncias. Para moderar a mano: Table Editor → `community_stories` → marca `hidden`.
 - **Ligas:** cada persona puede crear 5 y estar en 10. Si el creador sale, la liga pasa al miembro más antiguo.
-- **Fotos del día:** bucket privado `league-photos`. Solo las descargan quienes comparten liga contigo (y las de hoy, solo si ya han subido la suya). Se ven las de los últimos 7 días. Quien creó la liga puede sacar a alguien; con eso deja de ver y de que le vean las fotos.
+- **Fotos del día:** bucket privado `league-photos`. Solo las descargan quienes comparten liga contigo (y las de hoy, solo si ya han subido la suya). Se ven las de hoy y ayer. Quien creó la liga puede sacar a alguien; con eso deja de ver y de que le vean las fotos.
+- **Fotos de perfil:** bucket privado `avatars` (1 MB, JPEG cuadrado). Solo las ven quienes comparten liga contigo.
+- **Puntos del día:** tabla `day_scores`; la app manda cómo va tu día (`report_day`) y el servidor calcula los puntos y la racha. Solo se puede tocar el día de hoy. El antiguo reto de preguntas ya no sale en la app, pero los puntos que se hicieron con él siguen contando este año.
 
 ### Configurar Supabase desde cero
 

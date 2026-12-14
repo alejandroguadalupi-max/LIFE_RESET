@@ -124,6 +124,12 @@ export interface LifeEvent {
   yearly: boolean
 }
 
+/** Código del diario: solo se guarda su huella (PBKDF2), nunca el código. */
+export interface DiaryLock {
+  salt: string
+  hash: string
+}
+
 export interface Settings {
   /** Tu porqué: la frase que te recuerda para qué haces todo esto. */
   why: string
@@ -138,6 +144,8 @@ export interface Settings {
   monthlyBudget: number
   /** Minutos máximos al día en redes sociales que la persona se propone. */
   socialGoal: number
+  /** Si tiene valor, el diario pide un código para abrirse. */
+  diaryLock: DiaryLock | null
 }
 
 /**
@@ -189,6 +197,8 @@ export interface AppData {
   urges: Record<DateKey, number>
   /** Historia de superación leída cada día (id de la historia). */
   stories: Record<DateKey, string>
+  /** Misión del día cumplida (id de la misión), por día. */
+  missions: Record<DateKey, string>
   /** Días en que se abrió la app (base de la racha y del cuadro de constancia). */
   visits: Record<DateKey, number>
 }

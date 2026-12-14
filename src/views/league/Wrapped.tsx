@@ -133,19 +133,23 @@ function slidesFor(s: YearStats, g: YearSummary | null): ReactNode[] {
       </div>,
     )
   if (g && g.days > 0) {
-    const pct = g.answered ? Math.round((g.correct / g.answered) * 100) : 0
     out.push(
       <Big
         key="game"
-        top="En el reto diario hiciste"
+        top="En tu liga sumaste"
         n={fmt(g.points)}
         bottom={
           <>
-            puntos en {g.days} {g.days === 1 ? 'día' : 'días'}. Acertaste el {pct} % de las preguntas
-            {g.best_day && (
+            puntos en {g.days} {g.days === 1 ? 'día' : 'días'}
+            {g.missions > 0 && (
               <>
                 {' '}
-                y tu mejor día fue el {fromKey(g.best_day.day).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}, con {fmt(g.best_day.total)}
+                y cumpliste <b>{g.missions} {g.missions === 1 ? 'misión' : 'misiones'}</b> en la vida real
+              </>
+            )}
+            {g.best_day && (
+              <>
+                . Tu mejor día fue el {fromKey(g.best_day.day).toLocaleDateString('es-ES', { day: 'numeric', month: 'long' })}, con {fmt(g.best_day.total)} puntos
               </>
             )}
             .
@@ -181,7 +185,7 @@ function shareSummary(s: YearStats, g: YearSummary | null) {
   if (s.habitChecks) lines.push(`✅ ${fmt(s.habitChecks)} hábitos cumplidos`)
   if (s.diaryDays) lines.push(`✍️ ${s.diaryDays} días de diario`)
   if (s.goalsAchieved.length) lines.push(`🏁 ${s.goalsAchieved.length} ${s.goalsAchieved.length === 1 ? 'meta conseguida' : 'metas conseguidas'}`)
-  if (g && g.days) lines.push(`🧠 ${fmt(g.points)} puntos en el reto diario`)
+  if (g && g.days) lines.push(`🏆 ${fmt(g.points)} puntos en mi liga${g.missions ? ` y ${g.missions} misiones cumplidas` : ''}`)
   const champ = g?.leagues.find((l) => l.rank === 1)
   if (champ) lines.push(`🏆 Campeón de «${champ.name}»`)
   lines.push(`${window.location.origin}${window.location.pathname}`)
