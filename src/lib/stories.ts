@@ -763,3 +763,60 @@ export function buildFeed(day: DateKey, count: number): FeedCard[] {
   }
   return out
 }
+
+/**
+ * El gancho de cada historia: lo primero que ves, sin decir quién es.
+ * La gracia está en adivinarlo antes de tocar.
+ */
+const HOOKS: Record<string, string> = {
+  rowling: 'Madre soltera, viviendo de ayudas y con un libro que 12 editoriales rechazaron.',
+  jordan: 'Con 15 años no lo cogieron en el equipo del instituto. Se fue a casa a llorar.',
+  king: 'Trabajaba en una lavandería, tenía un clavo lleno de rechazos y tiró su novela a la basura.',
+  sanders: 'Con 65 años, el negocio hundido y una pensión de 105 dólares. Se subió al coche con una receta.',
+  hamilton: 'Con 13 años un tiburón le arrancó un brazo. Un mes después volvió al agua.',
+  nadal: 'Con 19 años le dijeron que una lesión en el pie podía acabar con su carrera.',
+  perales: 'Con 19 años perdió la movilidad de las piernas. Casi no sabía nadar.',
+  ortega: 'Dejó el colegio a los 14 años para hacer recados en una camisería de A Coruña.',
+  schultz: 'Habló con 242 inversores. 217 le dijeron que no.',
+  acton: 'Twitter y Facebook lo rechazaron el mismo año. Cinco años después, uno de ellos le pagó una fortuna.',
+  blakely: 'Suspendió el examen para estudiar Derecho y se pasó siete años vendiendo faxes puerta a puerta.',
+  dyson: 'Cinco años en un cobertizo. 5.126 prototipos que no funcionaron.',
+  airbnb: 'Sin usuarios y llenos de deudas, se pusieron a vender cajas de cereales para no cerrar.',
+  jobs: 'Con 30 años lo echaron de la empresa que había fundado en un garaje.',
+  messi: 'Con 10 años le dijeron que su cuerpo no crecería lo suficiente. Se pinchaba él mismo cada noche.',
+  newport: 'Escribe libros, da clases en la universidad… y nunca ha tenido una red social.',
+  sheeran: 'Dormía en el metro de Londres. Cuando llegó la fama, hizo algo que casi nadie se atreve: dejó el móvil.',
+  kipchoge: 'Intentó algo que se creía imposible y se quedó a 25 segundos.',
+  oprah: 'Nació en la pobreza y con 22 años la quitaron de las noticias porque «no encajaba».',
+  disney: 'Su primer estudio quebró. Luego le robaron su personaje y a casi todo su equipo.',
+  malala: 'Con 15 años le dispararon en la cabeza por querer ir al colegio.',
+  frankl: 'Sobrevivió a Auschwitz y descubrió por qué algunos aguantaban y otros no.',
+  hawking: 'Con 21 años le dieron dos años de vida. Vivió 55 más.',
+  biles: 'La mejor de la historia en lo suyo. Y en plenos Juegos Olímpicos dijo: «Paro».',
+  huffington: 'Se desmayó de agotamiento en su despacho y se rompió el pómulo contra la mesa.',
+  ronaldo: 'Con 12 años se fue solo a otra ciudad y lloraba por las noches. Con 15 le operaron del corazón.',
+  curie: 'En su país las mujeres no podían ir a la universidad. Así que estudió en una que era secreta.',
+  gardner: 'Sin casa y con un hijo de un año. Algunas noches dormían en el baño de una estación de metro.',
+  'estudio-redes': '¿Qué pasa si limitas tus redes a 10 minutos al día? Lo probaron con estudiantes.',
+  marin: 'Eligió un deporte que en su país casi nadie practicaba. Con 14 años se fue sola a Madrid.',
+  edison: 'Con 67 años vio arder el trabajo de toda su vida. Y llamó a su familia para que lo viera.',
+  lincoln: 'Creció en una cabaña de troncos y perdió elección tras elección.',
+  carrey: 'Su familia llegó a vivir en una furgoneta. Sin éxito todavía, se escribió un cheque de 10 millones.',
+  stallone: 'Sin dinero, tuvo que vender a su perro. Luego rechazó una fortuna por su guion.',
+  johnson: 'Lo echaron del equipo y volvió a casa de sus padres con 7 dólares en el bolsillo.',
+  vujicic: 'Nació sin brazos ni piernas. De niño sentía que su vida no tenía sentido.',
+  rudolph: 'De pequeña tuvo polio y le dijeron que quizá nunca caminaría con normalidad.',
+  wang: 'No entró en el equipo olímpico. No la ascendieron. Con 40 años empezó de cero.',
+  child: 'Con 37 años casi no sabía cocinar. Una editorial le rechazó su libro por ser demasiado largo.',
+  kroc: 'Con 52 años, diabetes y vendiendo batidoras, entró en un restaurante de California.',
+  weihenmayer: 'Perdió la vista a los 13 años. Acabó en el techo del mundo.',
+  spielberg: 'Tenía dislexia y la escuela de cine lo rechazó más de una vez.',
+  gates: 'Su primera empresa, montada de adolescentes, fue un fracaso.',
+  mandela: '27 años en una cárcel. Y salió sin buscar venganza.',
+  phelps: 'Una profesora dijo que ese niño nunca sería capaz de concentrarse en nada.',
+  stanlee: 'Llevaba 20 años haciendo un trabajo que no le llenaba y estaba a punto de dejarlo.',
+  jackma: 'Suspendió dos veces el examen de la universidad y lo rechazaron hasta en KFC.',
+}
+
+/** Gancho de una historia (si alguna no lo tiene, se usa el título). */
+export const hookOf = (s: Story) => HOOKS[s.id] ?? s.title
